@@ -17,7 +17,7 @@ dotnet add package AirboxHQ
 ```csharp
 using Airbox;
 
-var client = new AirboxClient(Environment.GetEnvironmentVariable("WHATSAPP_API_KEY"));
+var client = new AirboxClient(Environment.GetEnvironmentVariable("AIRBOX_API_KEY"));
 
 var data = await client.Messages.SendAsync(
     new SendMessageRequest
