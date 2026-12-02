@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace Airbox;
 
 /// <summary>The body of <c>POST /v1/messages</c>: who, on which channel, and one kind of content.</summary>
@@ -6,10 +9,10 @@ public sealed class SendMessageRequest
     /// <summary>The customer: a phone in E.164 for WhatsApp, the id from their message for Instagram.</summary>
     public string? To { get; set; }
 
-    /// <summary><c>whatsapp</c> or <c>instagram</c>.</summary>
+    /// <summary><c>whatsapp</c>, <c>instagram</c> or <c>auto</c>.</summary>
     public string? Channel { get; set; }
 
-    /// <summary><c>text</c>, <c>template</c>, <c>image</c> or <c>voice</c>.</summary>
+    /// <summary><c>text</c>, <c>template</c>, <c>image</c>, <c>video</c>, <c>audio</c> or <c>voice</c>.</summary>
     public string? Type { get; set; }
 
     /// <summary>A text's content.</summary>
@@ -20,6 +23,12 @@ public sealed class SendMessageRequest
 
     /// <summary>An image by link or uploaded media id.</summary>
     public Image? Image { get; set; }
+
+    /// <summary>A video by link or uploaded media id.</summary>
+    public Image? Video { get; set; }
+
+    /// <summary>An audio file by link or uploaded media id.</summary>
+    public Voice? Audio { get; set; }
 
     /// <summary>A voice message by link or uploaded media id.</summary>
     public Voice? Voice { get; set; }
@@ -43,6 +52,12 @@ public sealed class Template
 
     /// <summary>The values for its placeholders, in order.</summary>
     public List<string>? Parameters { get; set; }
+
+    /// <summary>Its category, such as <c>utility</c>. Filled when listing.</summary>
+    public string? Category { get; set; }
+
+    /// <summary>Its text with the placeholders. Filled when listing.</summary>
+    public string? Body { get; set; }
 }
 
 /// <summary>An image to send.</summary>
@@ -52,6 +67,7 @@ public sealed class Image
     public string? Url { get; set; }
 
     /// <summary>The id of an uploaded file.</summary>
+    [JsonPropertyName("media_id")]
     public string? MediaId { get; set; }
 
     /// <summary>The text under the image.</summary>
@@ -65,6 +81,7 @@ public sealed class Voice
     public string? Url { get; set; }
 
     /// <summary>The id of an uploaded file.</summary>
+    [JsonPropertyName("media_id")]
     public string? MediaId { get; set; }
 }
 
@@ -73,4 +90,318 @@ public sealed class RequestOptions
 {
     /// <summary>The same key never sends twice.</summary>
     public string? IdempotencyKey { get; set; }
+}
+
+/// <summary>A text message to send. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendTextParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>What the customer reads.</summary>
+    public string? Body { get; set; }
+
+    /// <summary><c>whatsapp</c>, <c>instagram</c> or <c>auto</c> (the default).</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>An image to send, by <see cref="Url"/> or <see cref="MediaId"/>. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendImageParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A public link to the image.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    public string? MediaId { get; set; }
+
+    /// <summary>The text under the image.</summary>
+    public string? Caption { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A video to send, by <see cref="Url"/> or <see cref="MediaId"/>. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendVideoParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A public link to the video.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    public string? MediaId { get; set; }
+
+    /// <summary>The text under the video.</summary>
+    public string? Caption { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>An audio file to send, by <see cref="Url"/> or <see cref="MediaId"/>. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendAudioParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A public link to the file.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    public string? MediaId { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A voice message to send, by <see cref="Url"/> or <see cref="MediaId"/>. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendVoiceParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A public link to an OGG file with the Opus codec.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    public string? MediaId { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A template send. An empty <see cref="Channel"/> means <c>whatsapp</c>.</summary>
+public sealed class SendTemplateParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>The template's language, such as <c>ru</c>.</summary>
+    public string? Language { get; set; }
+
+    /// <summary>
+    /// The placeholder values: a list of strings for positional placeholders, or a dictionary of strings for named ones.
+    /// Left out when null.
+    /// </summary>
+    public object? Parameters { get; set; }
+
+    /// <summary>The channel, <c>whatsapp</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>Describes a file to upload.</summary>
+public sealed class UploadParams
+{
+    /// <summary>The file's name, <c>file</c> by default.</summary>
+    public string? FileName { get; set; }
+
+    /// <summary>The file's type, <c>application/octet-stream</c> by default.</summary>
+    public string? ContentType { get; set; }
+
+    /// <summary>The channel, <c>whatsapp</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A made-up customer message for a test key.</summary>
+public sealed class InboundParams
+{
+    /// <summary>The made-up customer's phone.</summary>
+    public string? From { get; set; }
+
+    /// <summary>The message text.</summary>
+    public string? Text { get; set; }
+
+    /// <summary>The customer's name.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The message type, <c>text</c> by default.</summary>
+    public string? Type { get; set; }
+
+    /// <summary>A caption, for a media type.</summary>
+    public string? Caption { get; set; }
+}
+
+/// <summary>An uploaded file, ready to send by its id.</summary>
+public sealed class Media
+{
+    /// <summary>The id to send it by.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The channel it was uploaded for.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The file's MIME type.</summary>
+    [JsonPropertyName("mime_type")]
+    public string? MimeType { get; set; }
+
+    /// <summary>The size in bytes.</summary>
+    [JsonPropertyName("size")]
+    public long? Size { get; set; }
+
+    /// <summary>When the upload expires.</summary>
+    [JsonPropertyName("expires_at")]
+    public string? ExpiresAt { get; set; }
+}
+
+/// <summary>A contact's consent after granting or withdrawing it.</summary>
+public sealed class Consent
+{
+    /// <summary>The phone, in E.164.</summary>
+    [JsonPropertyName("phone")]
+    public string? Phone { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The channel the consent is for.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>True when consent is given.</summary>
+    [JsonPropertyName("granted")]
+    public bool? Granted { get; set; }
+
+    /// <summary>When it was recorded.</summary>
+    [JsonPropertyName("recorded_at")]
+    public string? RecordedAt { get; set; }
+}
+
+/// <summary>The customer message a test call wrote.</summary>
+public sealed class InboundMessage
+{
+    /// <summary>The message id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The customer's phone.</summary>
+    [JsonPropertyName("from")]
+    public string? From { get; set; }
+
+    /// <summary>The customer's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>The channel, <c>simulator</c> for a test key.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The message type.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    /// <summary>The text, when the message has one.</summary>
+    [JsonPropertyName("text")]
+    public Text? Text { get; set; }
+
+    /// <summary>When it was received.</summary>
+    [JsonPropertyName("received_at")]
+    public string? ReceivedAt { get; set; }
+
+    /// <summary>Until when you may answer with free text.</summary>
+    [JsonPropertyName("free_text_until")]
+    public string? FreeTextUntil { get; set; }
+}
+
+/// <summary>One of your channels with its status, limits and rules.</summary>
+public sealed class Channel
+{
+    /// <summary>The channel's name, such as <c>whatsapp</c>.</summary>
+    [JsonPropertyName("channel")]
+    public string? Name { get; set; }
+
+    /// <summary>Its status, such as <c>connected</c>.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    /// <summary>Where messages to it go.</summary>
+    [JsonPropertyName("sends_to")]
+    public string? SendsTo { get; set; }
+
+    /// <summary>The account behind it.</summary>
+    [JsonPropertyName("account")]
+    public ChannelAccount? Account { get; set; }
+
+    /// <summary>Its quality rating, when it has one.</summary>
+    [JsonPropertyName("quality")]
+    public string? Quality { get; set; }
+
+    /// <summary>Its sending limits.</summary>
+    [JsonPropertyName("limits")]
+    public ChannelLimits? Limits { get; set; }
+
+    /// <summary>What it allows.</summary>
+    [JsonPropertyName("rules")]
+    public ChannelRules? Rules { get; set; }
+
+    /// <summary>Open alerts, as the API gives them.</summary>
+    [JsonPropertyName("alerts")]
+    public List<JsonElement>? Alerts { get; set; }
+
+    /// <summary>WhatsApp-only facts.</summary>
+    [JsonPropertyName("whatsapp")]
+    public ChannelWhatsApp? WhatsApp { get; set; }
+}
+
+/// <summary>The account behind a channel.</summary>
+public sealed class ChannelAccount
+{
+    /// <summary>The number or handle.</summary>
+    [JsonPropertyName("address")]
+    public string? Address { get; set; }
+
+    /// <summary>The account's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>A link to the account.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+}
+
+/// <summary>A channel's sending limits.</summary>
+public sealed class ChannelLimits
+{
+    /// <summary>How many new customers you may write to in a day.</summary>
+    [JsonPropertyName("new_customers_per_day")]
+    public int? NewCustomersPerDay { get; set; }
+
+    /// <summary>How many messages you may send in a second.</summary>
+    [JsonPropertyName("messages_per_second")]
+    public int? MessagesPerSecond { get; set; }
+}
+
+/// <summary>What a channel allows.</summary>
+public sealed class ChannelRules
+{
+    /// <summary>How long free text is allowed after the customer's last message.</summary>
+    [JsonPropertyName("free_text_window_hours")]
+    public int? FreeTextWindowHours { get; set; }
+
+    /// <summary>True when the channel sends templates.</summary>
+    [JsonPropertyName("templates")]
+    public bool? Templates { get; set; }
+
+    /// <summary>The receipts it reports, such as <c>delivered</c> and <c>read</c>.</summary>
+    [JsonPropertyName("receipts")]
+    public List<string>? Receipts { get; set; }
+}
+
+/// <summary>The WhatsApp-only facts of a channel.</summary>
+public sealed class ChannelWhatsApp
+{
+    /// <summary>True when the number is also used in the WhatsApp phone app.</summary>
+    [JsonPropertyName("shared_with_phone_app")]
+    public bool? SharedWithPhoneApp { get; set; }
 }

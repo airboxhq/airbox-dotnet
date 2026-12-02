@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{877F5D0F-C56B-40BD-BBAC-696140697E14}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirboxHQ", "src\AirboxHQ\AirboxHQ.csproj", "{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{D1F1C9BE-0F56-414B-9C02-3C42F9167552}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AirboxHQ.Tests", "tests\AirboxHQ.Tests\AirboxHQ.Tests.csproj", "{71ADE73A-B1B5-49F4-B987-6332FA002DC8}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{71ADE73A-B1B5-49F4-B987-6332FA002DC8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{71ADE73A-B1B5-49F4-B987-6332FA002DC8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{71ADE73A-B1B5-49F4-B987-6332FA002DC8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{71ADE73A-B1B5-49F4-B987-6332FA002DC8}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{FE5373EF-FCB9-4730-9D4F-5EAC8AF3F4DD} = {877F5D0F-C56B-40BD-BBAC-696140697E14}
+		{71ADE73A-B1B5-49F4-B987-6332FA002DC8} = {D1F1C9BE-0F56-414B-9C02-3C42F9167552}
+	EndGlobalSection
+EndGlobal

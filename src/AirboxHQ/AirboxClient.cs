@@ -14,12 +14,13 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://crm.fintelligence.kz/api/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
     private readonly HttpClient _http;
@@ -29,6 +30,21 @@ public sealed class AirboxClient : IDisposable
 
     /// <summary>Messages: send one, or read one back with its status.</summary>
     public Messages Messages { get; }
+
+    /// <summary>Templates: list the approved ones and send one.</summary>
+    public Templates Templates { get; }
+
+    /// <summary>Media: upload a file to send by its id, or download one.</summary>
+    public MediaResource Media { get; }
+
+    /// <summary>Contacts: record or withdraw a customer's consent.</summary>
+    public Contacts Contacts { get; }
+
+    /// <summary>Channels: your connected channels with their status, limits and rules.</summary>
+    public Channels Channels { get; }
+
+    /// <summary>Test: write to your workspace as a made-up customer. A test key only.</summary>
+    public TestResource Test { get; }
 
     /// <param name="apiKey">A test key sends to the simulator, a live key to your connected channels.</param>
     /// <param name="baseUrl">Another API address, such as a staging one.</param>
@@ -45,19 +61,82 @@ public sealed class AirboxClient : IDisposable
         _ownsHttp = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         Messages = new Messages(this);
+        Templates = new Templates(this);
+        Media = new MediaResource(this);
+        Contacts = new Contacts(this);
+        Channels = new Channels(this);
+        Test = new TestResource(this);
     }
 
     internal async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body, string? idempotencyKey, CancellationToken cancellationToken)
     {
+        HttpContent? content = body switch
+        {
+            null => null,
+            HttpContent raw => raw,
+            _ => JsonContent.Create(body, body.GetType(), options: Json),
+        };
+        var (answer, status) = await RequestAsync(method, path, content, "application/json", idempotencyKey, cancellationToken).ConfigureAwait(false);
+
+        if (answer.Length == 0)
+        {
+            return default;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(answer);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            throw new AirboxException("invalid_response", "The API did not answer with JSON.", status, null);
+        }
+    }
+
+    internal async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, string? idempotencyKey, CancellationToken cancellationToken)
+    {
+        var data = await SendAsync(method, path, body, idempotencyKey, cancellationToken).ConfigureAwait(false);
+        return Decode<T>(data);
+    }
+
+    internal async Task<IReadOnlyList<T>> ListAsync<T>(string path, CancellationToken cancellationToken)
+    {
+        var data = await SendAsync(HttpMethod.Get, path, null, null, cancellationToken).ConfigureAwait(false);
+
+        if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("data", out var items) && items.ValueKind == JsonValueKind.Array)
+        {
+            return Decode<List<T>>(items);
+        }
+
+        throw new AirboxException("invalid_response", "The API answer has no data list.", 200, null);
+    }
+
+    private static T Decode<T>(JsonElement data)
+    {
+        if (data.ValueKind == JsonValueKind.Undefined || data.ValueKind == JsonValueKind.Null)
+        {
+            throw new AirboxException("invalid_response", "The API answered with no content.", 200, null);
+        }
+
+        try
+        {
+            return data.Deserialize<T>(Json) ?? throw new AirboxException("invalid_response", "The API answered with no content.", 200, null);
+        }
+        catch (JsonException)
+        {
+            throw new AirboxException("invalid_response", "The API answer has an unexpected shape.", 200, null);
+        }
+    }
+
+    /// <summary>Sends one request and returns the answer's bytes. A non-2xx answer throws <see cref="AirboxException"/>.</summary>
+    internal async Task<(byte[] Body, int Status)> RequestAsync(HttpMethod method, string path, HttpContent? content, string accept, string? idempotencyKey, CancellationToken cancellationToken)
+    {
         using var request = new HttpRequestMessage(method, _baseUrl + path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
-        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue(accept));
         request.Headers.UserAgent.ParseAdd("airbox-dotnet/" + Version);
-
-        if (body is not null)
-        {
-            request.Content = JsonContent.Create(body, body.GetType(), options: Json);
-        }
+        request.Content = content;
 
         if (!string.IsNullOrEmpty(idempotencyKey))
         {
@@ -65,41 +144,36 @@ public sealed class AirboxClient : IDisposable
         }
 
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);
-        var raw = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var raw = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         var status = (int)response.StatusCode;
-        JsonElement data = default;
-
-        if (raw.Length > 0)
-        {
-            try
-            {
-                using var document = JsonDocument.Parse(raw);
-                data = document.RootElement.Clone();
-            }
-            catch (JsonException) when (!response.IsSuccessStatusCode)
-            {
-                // A refusal that is not JSON still becomes an AirboxException below.
-            }
-            catch (JsonException)
-            {
-                throw new AirboxException("invalid_response", "The API did not answer with JSON.", status, null);
-            }
-        }
 
         if (response.IsSuccessStatusCode)
         {
-            return data;
+            return (raw, status);
         }
 
         var code = "http_" + status;
         var message = "The request failed.";
         string? requestId = null;
 
-        if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
+        if (raw.Length > 0)
         {
-            code = Read(error, "code") ?? code;
-            message = Read(error, "message") ?? message;
-            requestId = Read(error, "request_id");
+            try
+            {
+                using var document = JsonDocument.Parse(raw);
+                var data = document.RootElement;
+
+                if (data.ValueKind == JsonValueKind.Object && data.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object)
+                {
+                    code = Read(error, "code") ?? code;
+                    message = Read(error, "message") ?? message;
+                    requestId = Read(error, "request_id");
+                }
+            }
+            catch (JsonException)
+            {
+                // A refusal that is not JSON still becomes an AirboxException below.
+            }
         }
 
         throw new AirboxException(code, message, status, requestId);
@@ -132,6 +206,193 @@ public sealed class Messages
     /// <summary>A message by its id, with its current status.</summary>
     public Task<JsonElement> GetAsync(string id, CancellationToken cancellationToken = default) =>
         _client.SendAsync(HttpMethod.Get, "/messages/" + Uri.EscapeDataString(id), null, null, cancellationToken);
+
+    /// <summary>Sends a text. An empty channel means <c>auto</c>, the channel the customer last wrote on.</summary>
+    public Task<JsonElement> SendTextAsync(SendTextParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "text",
+            Text = new Text { Body = message.Body },
+        }, options, cancellationToken);
+
+    /// <summary>Sends an image by <c>Url</c> or <c>MediaId</c>, with an optional caption.</summary>
+    public Task<JsonElement> SendImageAsync(SendImageParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "image",
+            Image = new Image { Url = message.Url, MediaId = message.MediaId, Caption = message.Caption },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a video by <c>Url</c> or <c>MediaId</c>, with an optional caption.</summary>
+    public Task<JsonElement> SendVideoAsync(SendVideoParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "video",
+            Video = new Image { Url = message.Url, MediaId = message.MediaId, Caption = message.Caption },
+        }, options, cancellationToken);
+
+    /// <summary>Sends an audio file by <c>Url</c> or <c>MediaId</c>.</summary>
+    public Task<JsonElement> SendAudioAsync(SendAudioParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "audio",
+            Audio = new Voice { Url = message.Url, MediaId = message.MediaId },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a voice message by <c>Url</c> or <c>MediaId</c>.</summary>
+    public Task<JsonElement> SendVoiceAsync(SendVoiceParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "voice",
+            Voice = new Voice { Url = message.Url, MediaId = message.MediaId },
+        }, options, cancellationToken);
+
+    internal static string Resolve(string? value, string fallback) => string.IsNullOrEmpty(value) ? fallback : value;
+}
+
+/// <summary>Templates: list the approved WhatsApp templates and send one.</summary>
+public sealed class Templates
+{
+    private readonly AirboxClient _client;
+
+    internal Templates(AirboxClient client) => _client = client;
+
+    /// <summary>The approved templates.</summary>
+    public Task<IReadOnlyList<Template>> ListAsync(CancellationToken cancellationToken = default) =>
+        _client.ListAsync<Template>("/templates", cancellationToken);
+
+    /// <summary>Sends the template called <paramref name="name"/>. An empty channel means <c>whatsapp</c>.</summary>
+    public Task<JsonElement> SendAsync(string name, SendTemplateParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        _client.SendAsync(HttpMethod.Post, "/messages", new TemplateBody
+        {
+            To = message.To,
+            Channel = Messages.Resolve(message.Channel, "whatsapp"),
+            Type = "template",
+            Template = new TemplateContent { Name = name, Language = message.Language, Parameters = message.Parameters },
+        }, options?.IdempotencyKey, cancellationToken);
+
+    private sealed class TemplateBody
+    {
+        public string? To { get; set; }
+        public string? Channel { get; set; }
+        public string? Type { get; set; }
+        public TemplateContent? Template { get; set; }
+    }
+
+    private sealed class TemplateContent
+    {
+        public string? Name { get; set; }
+        public string? Language { get; set; }
+        public object? Parameters { get; set; }
+    }
+}
+
+/// <summary>Media: upload a file to send by its id, and download one.</summary>
+public sealed class MediaResource
+{
+    private readonly AirboxClient _client;
+
+    internal MediaResource(AirboxClient client) => _client = client;
+
+    /// <summary>Uploads the bytes. An empty channel means <c>whatsapp</c>, a missing file name <c>file</c>.</summary>
+    public Task<Media> UploadAsync(byte[] file, UploadParams? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        options ??= new UploadParams();
+        var part = new ByteArrayContent(file);
+        part.Headers.ContentType = MediaTypeHeaderValue.Parse(string.IsNullOrEmpty(options.ContentType) ? "application/octet-stream" : options.ContentType);
+
+        var form = new MultipartFormDataContent();
+        form.Add(part, "file", string.IsNullOrEmpty(options.FileName) ? "file" : options.FileName);
+        form.Add(new StringContent(Messages.Resolve(options.Channel, "whatsapp")), "channel");
+
+        return _client.SendAsync<Media>(HttpMethod.Post, "/media", form, null, cancellationToken);
+    }
+
+    /// <summary>Uploads what the stream holds. The stream stays open and yours to dispose.</summary>
+    public async Task<Media> UploadAsync(Stream file, UploadParams? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
+
+        return await UploadAsync(buffer.ToArray(), options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The bytes of the file with this id.</summary>
+    public async Task<byte[]> DownloadAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var (body, _) = await _client.RequestAsync(HttpMethod.Get, "/media/" + Uri.EscapeDataString(id), null, "*/*", null, cancellationToken).ConfigureAwait(false);
+        return body;
+    }
+}
+
+/// <summary>Contacts: whether a customer agreed to be written to.</summary>
+public sealed class Contacts
+{
+    private readonly AirboxClient _client;
+
+    internal Contacts(AirboxClient client) => _client = client;
+
+    /// <summary>Records the customer's consent. The phone is in E.164, such as <c>+77011234567</c>.</summary>
+    public Task<Consent> GrantConsentAsync(string phone, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Consent>(HttpMethod.Post, Path(phone), null, null, cancellationToken);
+
+    /// <summary>Records that the customer withdrew consent.</summary>
+    public Task<Consent> WithdrawConsentAsync(string phone, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Consent>(HttpMethod.Delete, Path(phone), null, null, cancellationToken);
+
+    private static string Path(string phone) => "/contacts/" + Uri.EscapeDataString(phone) + "/consent";
+}
+
+/// <summary>Channels: your channels with their status, limits and rules.</summary>
+public sealed class Channels
+{
+    private readonly AirboxClient _client;
+
+    internal Channels(AirboxClient client) => _client = client;
+
+    /// <summary>Your channels.</summary>
+    public Task<IReadOnlyList<Channel>> ListAsync(CancellationToken cancellationToken = default) =>
+        _client.ListAsync<Channel>("/channels", cancellationToken);
+}
+
+/// <summary>Test: write to your workspace as a made-up customer.</summary>
+public sealed class TestResource
+{
+    private readonly AirboxClient _client;
+
+    internal TestResource(AirboxClient client) => _client = client;
+
+    /// <summary>Writes a message as a customer. Only a test key may call it, otherwise the API answers <c>test_key_required</c>.</summary>
+    public Task<InboundMessage> InboundAsync(InboundParams message, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<InboundMessage>(HttpMethod.Post, "/test/inbound", new InboundBody
+        {
+            From = message.From,
+            Text = string.IsNullOrEmpty(message.Text) && !string.IsNullOrEmpty(message.Type) ? null : new Text { Body = message.Text },
+            Name = message.Name,
+            Type = message.Type,
+            Caption = message.Caption,
+        }, null, cancellationToken);
+
+    private sealed class InboundBody
+    {
+        public string? From { get; set; }
+        public Text? Text { get; set; }
+        public string? Name { get; set; }
+        public string? Type { get; set; }
+        public string? Caption { get; set; }
+    }
 }
 
 /// <summary>A request the API refused, or one that never reached it.</summary>
