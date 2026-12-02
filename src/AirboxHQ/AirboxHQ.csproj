@@ -7,7 +7,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Airbox</RootNamespace>
     <PackageId>AirboxHQ</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Authors>Fintelligence</Authors>
     <Description>.NET SDK for the Airbox API: WhatsApp and Instagram messages through one REST API.</Description>
     <PackageTags>airbox;whatsapp;instagram;messaging;sdk</PackageTags>
