@@ -274,6 +274,164 @@ public sealed class Consent
     public string? RecordedAt { get; set; }
 }
 
+/// <summary>Which contacts <c>Contacts.ListAsync</c> lists. Leave a value out to not filter or page by it.</summary>
+public sealed class ListContactsParams
+{
+    /// <summary>Only the contact with this phone, in E.164, with or without the <c>+</c>.</summary>
+    public string? Phone { get; set; }
+
+    /// <summary>How many contacts a page has, 1 to 100. The API's default is 20.</summary>
+    public int? Limit { get; set; }
+
+    /// <summary>The id of the last contact on the page before, for the next page.</summary>
+    public string? After { get; set; }
+}
+
+/// <summary>Which messages <c>Contacts.ListMessagesAsync</c> lists.</summary>
+public sealed class ListMessagesParams
+{
+    /// <summary>How many messages a page has, 1 to 100. The API's default is 20.</summary>
+    public int? Limit { get; set; }
+
+    /// <summary>The id of the last message on the page before, for the next page.</summary>
+    public string? After { get; set; }
+}
+
+/// <summary>A page of a list, newest first. While <c>HasMore</c> is true, the next page starts after the last item's id.</summary>
+public sealed class Page<T>
+{
+    /// <summary>The items.</summary>
+    [JsonPropertyName("data")]
+    public List<T> Data { get; set; } = new();
+
+    /// <summary>True when more items follow.</summary>
+    [JsonPropertyName("has_more")]
+    public bool HasMore { get; set; }
+}
+
+/// <summary>A customer: how to reach them and whether you may.</summary>
+public sealed class Contact
+{
+    /// <summary>The contact's id, the <c>contact_id</c> of their messages.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The customer's name, or their address on the channel.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>The phone, in E.164. Null for a customer known only on Instagram.</summary>
+    [JsonPropertyName("phone")]
+    public string? Phone { get; set; }
+
+    /// <summary>The id they wrote from on Instagram, the <c>to</c> of an answer there.</summary>
+    [JsonPropertyName("instagram_id")]
+    public string? InstagramId { get; set; }
+
+    /// <summary>The channel they last wrote on, where <c>auto</c> sends. Null when they never wrote.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>Until when you may answer them with free text on that channel.</summary>
+    [JsonPropertyName("free_text_until")]
+    public string? FreeTextUntil { get; set; }
+
+    /// <summary>True when they agreed to WhatsApp templates.</summary>
+    [JsonPropertyName("consent")]
+    public bool Consent { get; set; }
+
+    /// <summary>True when they asked not to be written to.</summary>
+    [JsonPropertyName("opted_out")]
+    public bool OptedOut { get; set; }
+
+    /// <summary>When the last message went either way.</summary>
+    [JsonPropertyName("last_message_at")]
+    public string? LastMessageAt { get; set; }
+
+    /// <summary>When the contact was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+}
+
+/// <summary>
+/// One message of a conversation: <c>inbound</c>, what the customer wrote, or <c>outbound</c>, what went to them.
+/// Keys a message of the other direction has stay null, and a template or a file is in <c>Extra</c> by its key.
+/// </summary>
+public sealed class ConversationMessage
+{
+    /// <summary><c>inbound</c> or <c>outbound</c>.</summary>
+    [JsonPropertyName("direction")]
+    public string? Direction { get; set; }
+
+    /// <summary>The message id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The channel, <c>simulator</c> for a test key.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c> or <c>video</c>.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    /// <summary>The text, when the message has one.</summary>
+    [JsonPropertyName("text")]
+    public Text? Text { get; set; }
+
+    /// <summary>Inbound: the customer's address.</summary>
+    [JsonPropertyName("from")]
+    public string? From { get; set; }
+
+    /// <summary>Inbound: the customer's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>Inbound: when it was received.</summary>
+    [JsonPropertyName("received_at")]
+    public string? ReceivedAt { get; set; }
+
+    /// <summary>Inbound: until when you may answer with free text.</summary>
+    [JsonPropertyName("free_text_until")]
+    public string? FreeTextUntil { get; set; }
+
+    /// <summary>Outbound: the customer's address.</summary>
+    [JsonPropertyName("to")]
+    public string? To { get; set; }
+
+    /// <summary>Outbound: <c>queued</c>, <c>sent</c>, <c>delivered</c>, <c>read</c>, <c>failed</c> or <c>refused</c>.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    /// <summary>Outbound: who sent it.</summary>
+    [JsonPropertyName("sent_by")]
+    public string? SentBy { get; set; }
+
+    /// <summary>Outbound: when it was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+
+    /// <summary>Outbound: when it was handed to the channel.</summary>
+    [JsonPropertyName("sent_at")]
+    public string? SentAt { get; set; }
+
+    /// <summary>Outbound: when it was delivered.</summary>
+    [JsonPropertyName("delivered_at")]
+    public string? DeliveredAt { get; set; }
+
+    /// <summary>Outbound: when it was read.</summary>
+    [JsonPropertyName("read_at")]
+    public string? ReadAt { get; set; }
+
+    /// <summary>The other keys as the API sent them, such as <c>template</c>, <c>error</c> or a file under its type.</summary>
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement>? Extra { get; set; }
+}
+
 /// <summary>The customer message a test call wrote.</summary>
 public sealed class InboundMessage
 {

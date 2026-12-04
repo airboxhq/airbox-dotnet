@@ -14,7 +14,7 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://crm.fintelligence.kz/api/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.2.0";
+    public const string Version = "0.3.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -337,12 +337,24 @@ public sealed class MediaResource
     }
 }
 
-/// <summary>Contacts: whether a customer agreed to be written to.</summary>
+/// <summary>Contacts: your customers, their conversations, and whether they agreed to be written to.</summary>
 public sealed class Contacts
 {
     private readonly AirboxClient _client;
 
     internal Contacts(AirboxClient client) => _client = client;
+
+    /// <summary>A page of the contacts your key's mode has dealt with, newest first. Filter by phone, page with <c>Limit</c> and <c>After</c>.</summary>
+    public Task<Page<Contact>> ListAsync(ListContactsParams? query = null, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Page<Contact>>(HttpMethod.Get, "/contacts" + Query(("phone", query?.Phone), ("limit", Number(query?.Limit)), ("after", query?.After)), null, null, cancellationToken);
+
+    /// <summary>A contact by its id.</summary>
+    public Task<Contact> GetAsync(string id, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Contact>(HttpMethod.Get, "/contacts/" + Uri.EscapeDataString(id), null, null, cancellationToken);
+
+    /// <summary>A page of the conversation with a contact, both ways and newest first. Page with <c>Limit</c> and <c>After</c>, the id of the last message.</summary>
+    public Task<Page<ConversationMessage>> ListMessagesAsync(string id, ListMessagesParams? query = null, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Page<ConversationMessage>>(HttpMethod.Get, "/contacts/" + Uri.EscapeDataString(id) + "/messages" + Query(("limit", Number(query?.Limit)), ("after", query?.After)), null, null, cancellationToken);
 
     /// <summary>Records the customer's consent. The phone is in E.164, such as <c>+77011234567</c>.</summary>
     public Task<Consent> GrantConsentAsync(string phone, CancellationToken cancellationToken = default) =>
@@ -353,6 +365,16 @@ public sealed class Contacts
         _client.SendAsync<Consent>(HttpMethod.Delete, Path(phone), null, null, cancellationToken);
 
     private static string Path(string phone) => "/contacts/" + Uri.EscapeDataString(phone) + "/consent";
+
+    /// <summary>The query string of the values given, each encoded, so a <c>+</c> goes as <c>%2B</c>.</summary>
+    private static string Query(params (string Name, string? Value)[] pairs)
+    {
+        var given = pairs.Where(pair => !string.IsNullOrEmpty(pair.Value)).Select(pair => pair.Name + "=" + Uri.EscapeDataString(pair.Value!)).ToList();
+
+        return given.Count == 0 ? "" : "?" + string.Join("&", given);
+    }
+
+    private static string? Number(int? value) => value?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>Channels: your channels with their status, limits and rules.</summary>

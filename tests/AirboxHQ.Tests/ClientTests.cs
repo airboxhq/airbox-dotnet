@@ -83,7 +83,7 @@ public class ClientTests
         Assert.Equal("/v1/messages", last.Path);
         Assert.Equal("Bearer key_test", last.Headers["Authorization"]);
         Assert.Equal("order-1", last.Headers["Idempotency-Key"]);
-        Assert.Equal("airbox-dotnet/0.2.0", last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.3.0", last.Headers["User-Agent"]);
         Assert.StartsWith("application/json", last.ContentType);
         Assert.Equal("{\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Hi\"}}", last.Text);
         Assert.Equal("m1", data.GetProperty("id").GetString());
@@ -269,6 +269,94 @@ public class ClientTests
         Assert.True(consent.Granted);
         Assert.Equal("c1", consent.ContactId);
         Assert.Equal("+77011234567", consent.Phone);
+    }
+
+    private const string ContactJson = "{\"id\":\"c1\",\"name\":\"Asel\",\"phone\":\"+77011234567\",\"instagram_id\":null,\"channel\":\"whatsapp\",\"free_text_until\":\"2026-12-05T10:00:00+00:00\",\"consent\":true,\"opted_out\":false,\"last_message_at\":\"2026-12-04T10:00:00+00:00\",\"created_at\":\"2026-12-01T10:00:00+00:00\"}";
+
+    [Fact]
+    public async Task ContactsListFindsOneByPhone()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"data\":[" + ContactJson + "],\"has_more\":false}"));
+        var page = await client.Contacts.ListAsync(new ListContactsParams { Phone = "+77011234567" });
+
+        Assert.Equal(HttpMethod.Get, handler.Last!.Method);
+        Assert.Equal("https://api.example/v1/contacts?phone=%2B77011234567", handler.Last.Url);
+        Assert.False(page.HasMore);
+        var contact = Assert.Single(page.Data);
+        Assert.Equal("c1", contact.Id);
+        Assert.Equal("Asel", contact.Name);
+        Assert.Equal("+77011234567", contact.Phone);
+        Assert.Null(contact.InstagramId);
+        Assert.Equal("whatsapp", contact.Channel);
+        Assert.Equal("2026-12-05T10:00:00+00:00", contact.FreeTextUntil);
+        Assert.True(contact.Consent);
+        Assert.False(contact.OptedOut);
+        Assert.Equal("2026-12-04T10:00:00+00:00", contact.LastMessageAt);
+        Assert.Equal("2026-12-01T10:00:00+00:00", contact.CreatedAt);
+    }
+
+    [Fact]
+    public async Task ContactsListPagesAndLeavesOutWhatIsNotGiven()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"data\":[],\"has_more\":true}"));
+
+        var page = await client.Contacts.ListAsync(new ListContactsParams { Limit = 2, After = "c1" });
+        Assert.Equal("https://api.example/v1/contacts?limit=2&after=c1", handler.Last!.Url);
+        Assert.True(page.HasMore);
+        Assert.Empty(page.Data);
+
+        await client.Contacts.ListAsync();
+        Assert.Equal("https://api.example/v1/contacts", handler.Last!.Url);
+    }
+
+    [Fact]
+    public async Task ContactsGetReadsOne()
+    {
+        var (client, handler) = Make(new FakeHandler(ContactJson));
+        var contact = await client.Contacts.GetAsync("c1");
+
+        Assert.Equal(HttpMethod.Get, handler.Last!.Method);
+        Assert.Equal("/v1/contacts/c1", handler.Last.Path);
+        Assert.Equal("c1", contact.Id);
+        Assert.True(contact.Consent);
+    }
+
+    [Fact]
+    public async Task ContactsGetThrowsNotFound()
+    {
+        var (client, _) = Make(new FakeHandler("{\"error\":{\"code\":\"not_found\",\"message\":\"No such contact.\",\"request_id\":\"req_4\"}}", HttpStatusCode.NotFound));
+        var error = await Assert.ThrowsAsync<AirboxException>(() => client.Contacts.GetAsync("c9"));
+
+        Assert.Equal("not_found", error.Code);
+        Assert.Equal(404, error.Status);
+    }
+
+    [Fact]
+    public async Task ContactsListMessagesRunsBothWays()
+    {
+        var json = "{\"data\":[{\"direction\":\"outbound\",\"id\":\"m2\",\"contact_id\":\"c1\",\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Tomorrow\"},\"status\":\"read\",\"sent_by\":\"api\",\"created_at\":\"2026-12-04T10:01:00+00:00\",\"sent_at\":\"2026-12-04T10:01:01+00:00\",\"delivered_at\":\"2026-12-04T10:01:02+00:00\",\"read_at\":\"2026-12-04T10:02:00+00:00\",\"error\":null},{\"direction\":\"inbound\",\"id\":\"i1\",\"contact_id\":\"c1\",\"from\":\"+77011234567\",\"name\":\"Asel\",\"channel\":\"whatsapp\",\"type\":\"voice\",\"voice\":{\"media_id\":\"med_1\"},\"received_at\":\"2026-12-04T10:00:00+00:00\",\"free_text_until\":\"2026-12-05T10:00:00+00:00\"}],\"has_more\":true}";
+        var (client, handler) = Make(new FakeHandler(json));
+        var page = await client.Contacts.ListMessagesAsync("c1", new ListMessagesParams { Limit = 50 });
+
+        Assert.Equal(HttpMethod.Get, handler.Last!.Method);
+        Assert.Equal("https://api.example/v1/contacts/c1/messages?limit=50", handler.Last.Url);
+        Assert.True(page.HasMore);
+        Assert.Equal(new[] { "outbound", "inbound" }, page.Data.Select(message => message.Direction));
+
+        var reply = page.Data[0];
+        Assert.Equal("Tomorrow", reply.Text!.Body);
+        Assert.Equal("read", reply.Status);
+        Assert.Equal("+77011234567", reply.To);
+        Assert.Equal("2026-12-04T10:02:00+00:00", reply.ReadAt);
+
+        var voice = page.Data[1];
+        Assert.Equal("Asel", voice.Name);
+        Assert.Equal("2026-12-04T10:00:00+00:00", voice.ReceivedAt);
+        Assert.Null(voice.Text);
+        Assert.Equal("med_1", voice.Extra!["voice"].GetProperty("media_id").GetString());
+
+        await client.Contacts.ListMessagesAsync("c1", new ListMessagesParams { After = "m2" });
+        Assert.Equal("https://api.example/v1/contacts/c1/messages?after=m2", handler.Last!.Url);
     }
 
     [Fact]

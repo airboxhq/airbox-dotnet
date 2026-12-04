@@ -81,6 +81,19 @@ byte[] bytes = await client.Media.DownloadAsync(media.Id!);
 ## Contacts
 
 ```csharp
+Page<Contact> found = await client.Contacts.ListAsync(new ListContactsParams { Phone = "+77011234567" });
+Contact contact = await client.Contacts.GetAsync(found.Data[0].Id!);
+
+Page<ConversationMessage> page = await client.Contacts.ListMessagesAsync(contact.Id!, new ListMessagesParams { Limit = 50 });
+foreach (var message in page.Data)
+{
+    Console.WriteLine($"{message.Direction}: {message.Text?.Body}");
+}
+```
+
+Lists come a page at a time, newest first. While `HasMore` is true, pass the last item's id as `After` for the next page.
+
+```csharp
 Consent consent = await client.Contacts.GrantConsentAsync("+77011234567");
 await client.Contacts.WithdrawConsentAsync("+77011234567");
 ```
