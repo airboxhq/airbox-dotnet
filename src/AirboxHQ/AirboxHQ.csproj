@@ -7,12 +7,13 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Airbox</RootNamespace>
     <PackageId>AirboxHQ</PackageId>
-    <Version>0.3.1</Version>
+    <Version>0.3.2</Version>
     <Authors>Fintelligence</Authors>
     <Description>.NET SDK for the Airbox API: WhatsApp and Instagram messages through one REST API.</Description>
     <PackageTags>airbox;whatsapp;instagram;messaging;sdk</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://airbox.kz/en/docs/sdks</PackageProjectUrl>
     <RepositoryUrl>https://github.com/airboxhq/airbox-dotnet</RepositoryUrl>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
