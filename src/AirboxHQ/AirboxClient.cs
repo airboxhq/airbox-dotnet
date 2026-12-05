@@ -11,10 +11,10 @@ namespace Airbox;
 public sealed class AirboxClient : IDisposable
 {
     /// <summary>The production API. <c>AIRBOX_BASE_URL</c> in the environment points the client elsewhere.</summary>
-    public const string DefaultBaseUrl = "https://crm.fintelligence.kz/api/v1";
+    public const string DefaultBaseUrl = "https://api.airbox.kz/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.3.0";
+    public const string Version = "0.3.1";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
