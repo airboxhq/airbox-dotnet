@@ -483,6 +483,10 @@ public sealed class Channel
     [JsonPropertyName("status")]
     public string? Status { get; set; }
 
+    /// <summary>Why a <c>disconnected</c> channel was cut: <c>client_disconnected</c>, <c>phone_inactive</c>, <c>phone_changed</c>, <c>number_reregistered</c>, <c>account_deleted</c>, <c>disabled</c>, <c>access_revoked</c> or <c>other</c>. Null for any other status. More may come.</summary>
+    [JsonPropertyName("disconnect_reason")]
+    public string? DisconnectReason { get; set; }
+
     /// <summary>Where messages to it go.</summary>
     [JsonPropertyName("sends_to")]
     public string? SendsTo { get; set; }
