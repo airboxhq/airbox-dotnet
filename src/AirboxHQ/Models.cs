@@ -499,6 +499,10 @@ public sealed class Channel
     [JsonPropertyName("limits")]
     public ChannelLimits? Limits { get; set; }
 
+    /// <summary>Meta's verdict on a WhatsApp number, null on other channels.</summary>
+    [JsonPropertyName("health")]
+    public ChannelHealth? Health { get; set; }
+
     /// <summary>What it allows.</summary>
     [JsonPropertyName("rules")]
     public ChannelRules? Rules { get; set; }
@@ -535,9 +539,49 @@ public sealed class ChannelLimits
     [JsonPropertyName("new_customers_per_day")]
     public int? NewCustomersPerDay { get; set; }
 
+    /// <summary>How many new customers were written to first through Airbox in the last 24 hours.</summary>
+    [JsonPropertyName("new_customers_last_24h")]
+    public int? NewCustomersLast24h { get; set; }
+
     /// <summary>How many messages you may send in a second.</summary>
     [JsonPropertyName("messages_per_second")]
     public int? MessagesPerSecond { get; set; }
+}
+
+/// <summary>Meta's verdict on a WhatsApp number: whether it can send, and why not.</summary>
+public sealed class ChannelHealth
+{
+    /// <summary><c>available</c>, <c>limited</c> or <c>blocked</c>, null until Meta is first asked.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    /// <summary>Why it is limited or blocked, what blocks first. Empty when all is well.</summary>
+    [JsonPropertyName("reasons")]
+    public List<ChannelHealthReason>? Reasons { get; set; }
+
+    /// <summary>The review of the number's name, such as <c>approved</c>.</summary>
+    [JsonPropertyName("name_status")]
+    public string? NameStatus { get; set; }
+
+    /// <summary>When Meta was last asked.</summary>
+    [JsonPropertyName("checked_at")]
+    public string? CheckedAt { get; set; }
+}
+
+/// <summary>One reason a number sends with limits or not at all.</summary>
+public sealed class ChannelHealthReason
+{
+    /// <summary><c>number</c>, <c>account</c>, <c>business</c> or <c>app</c>.</summary>
+    [JsonPropertyName("part")]
+    public string? Part { get; set; }
+
+    /// <summary><c>limited</c> or <c>blocked</c>.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    /// <summary><c>payment_failed</c> or <c>display_name_not_approved</c> when Airbox knows it. More may come.</summary>
+    [JsonPropertyName("cause")]
+    public string? Cause { get; set; }
 }
 
 /// <summary>What a channel allows.</summary>

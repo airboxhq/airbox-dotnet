@@ -83,7 +83,7 @@ public class ClientTests
         Assert.Equal("/v1/messages", last.Path);
         Assert.Equal("Bearer key_test", last.Headers["Authorization"]);
         Assert.Equal("order-1", last.Headers["Idempotency-Key"]);
-        Assert.Equal("airbox-dotnet/0.3.2", last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.3.3", last.Headers["User-Agent"]);
         Assert.StartsWith("application/json", last.ContentType);
         Assert.Equal("{\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Hi\"}}", last.Text);
         Assert.Equal("m1", data.GetProperty("id").GetString());
@@ -373,7 +373,7 @@ public class ClientTests
     [Fact]
     public async Task ChannelsListReturnsTypedChannels()
     {
-        var json = "{\"data\":[{\"channel\":\"whatsapp\",\"status\":\"connected\",\"sends_to\":\"whatsapp\",\"account\":{\"address\":\"+7 727\",\"name\":\"Zerno\",\"url\":\"https://wa.me/1\"},\"quality\":\"high\",\"limits\":{\"new_customers_per_day\":2000,\"messages_per_second\":80},\"rules\":{\"free_text_window_hours\":24,\"templates\":true,\"receipts\":[\"delivered\",\"read\"]},\"alerts\":[],\"whatsapp\":{\"shared_with_phone_app\":false}},{\"channel\":\"instagram\",\"status\":\"not_connected\",\"quality\":null,\"account\":null,\"new_key\":1}]}";
+        var json = "{\"data\":[{\"channel\":\"whatsapp\",\"status\":\"connected\",\"sends_to\":\"whatsapp\",\"account\":{\"address\":\"+7 727\",\"name\":\"Zerno\",\"url\":\"https://wa.me/1\"},\"quality\":\"high\",\"limits\":{\"new_customers_per_day\":2000,\"new_customers_last_24h\":12,\"messages_per_second\":80},\"health\":{\"status\":\"blocked\",\"reasons\":[{\"part\":\"account\",\"status\":\"blocked\",\"cause\":\"payment_failed\"},{\"part\":\"business\",\"status\":\"limited\",\"cause\":null}],\"name_status\":\"approved\",\"checked_at\":\"2026-12-08T10:00:00+05:00\"},\"rules\":{\"free_text_window_hours\":24,\"templates\":true,\"receipts\":[\"delivered\",\"read\"]},\"alerts\":[],\"whatsapp\":{\"shared_with_phone_app\":false}},{\"channel\":\"instagram\",\"status\":\"not_connected\",\"quality\":null,\"account\":null,\"new_key\":1}]}";
         var (client, handler) = Make(new FakeHandler(json));
         var channels = await client.Channels.ListAsync();
 
@@ -390,6 +390,15 @@ public class ClientTests
         Assert.Equal(new[] { "delivered", "read" }, first.Rules.Receipts);
         Assert.Empty(first.Alerts!);
         Assert.False(first.WhatsApp!.SharedWithPhoneApp);
+        Assert.Equal(12, first.Limits.NewCustomersLast24h);
+        Assert.Equal("blocked", first.Health!.Status);
+        Assert.Equal(2, first.Health.Reasons!.Count);
+        Assert.Equal("account", first.Health.Reasons[0].Part);
+        Assert.Equal("payment_failed", first.Health.Reasons[0].Cause);
+        Assert.Equal("limited", first.Health.Reasons[1].Status);
+        Assert.Null(first.Health.Reasons[1].Cause);
+        Assert.Equal("approved", first.Health.NameStatus);
+        Assert.Null(channels[1].Health);
         Assert.Null(channels[1].Quality);
         Assert.Null(channels[1].Account);
     }
