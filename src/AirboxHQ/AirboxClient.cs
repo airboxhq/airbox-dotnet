@@ -11,10 +11,10 @@ namespace Airbox;
 public sealed class AirboxClient : IDisposable
 {
     /// <summary>The production API. <c>AIRBOX_BASE_URL</c> in the environment points the client elsewhere.</summary>
-    public const string DefaultBaseUrl = "https://api.airbox.kz/v1";
+    public const string DefaultBaseUrl = "https://api.airboxhq.dev/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.3.4";
+    public const string Version = "0.4.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -46,6 +46,9 @@ public sealed class AirboxClient : IDisposable
     /// <summary>Test: write to your workspace as a made-up customer. A test key only.</summary>
     public TestResource Test { get; }
 
+    /// <summary>Webhooks: verify the events Airbox sends to your webhook address. It needs no API key, see <see cref="Airbox.Webhooks"/>.</summary>
+    public WebhooksResource Webhooks { get; }
+
     /// <param name="apiKey">A test key sends to the simulator, a live key to your connected channels.</param>
     /// <param name="baseUrl">Another API address, such as a staging one.</param>
     /// <param name="httpClient">Your own <see cref="HttpClient"/>, for example from <c>IHttpClientFactory</c>.</param>
@@ -66,6 +69,7 @@ public sealed class AirboxClient : IDisposable
         Contacts = new Contacts(this);
         Channels = new Channels(this);
         Test = new TestResource(this);
+        Webhooks = new WebhooksResource();
     }
 
     internal async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body, string? idempotencyKey, CancellationToken cancellationToken)

@@ -122,6 +122,53 @@ InboundMessage inbound = await client.Test.InboundAsync(new InboundParams
 });
 ```
 
+## Webhooks
+
+Airbox signs every event it sends to your webhook address. `Webhooks.Verify` checks the signature and the age, then returns the event typed. It needs no API key and no client, so a receiver can use it alone. Pass the raw body exactly as received, never re-encoded JSON.
+
+```csharp
+using Airbox;
+
+app.MapPost("/airbox", async (HttpRequest request) =>
+{
+    using var reader = new StreamReader(request.Body);
+    var body = await reader.ReadToEndAsync();
+    var headers = request.Headers.Select(h => KeyValuePair.Create(h.Key, h.Value.ToString()));
+
+    try
+    {
+        var received = Webhooks.Verify(body, headers, Environment.GetEnvironmentVariable("AIRBOX_WEBHOOK_SECRET"));
+
+        if (received is MessageReceivedEvent message)
+        {
+            Console.WriteLine($"From {message.Data.From}");
+        }
+
+        return Results.Ok();
+    }
+    catch (WebhookVerificationException)
+    {
+        return Results.BadRequest();
+    }
+});
+```
+
+`body` is a `string` or a `byte[]`. `headers` is any `IEnumerable<KeyValuePair<string, string>>`, such as a `Dictionary<string, string>`. Names are matched without regard to case. The secret starts with `whsec_`, and `null` reads `AIRBOX_WEBHOOK_SECRET`. `client.Webhooks.Verify(...)` does the same. An event more than 5 minutes off your clock is refused, and the `tolerance` argument changes that.
+
+A refused event throws `WebhookVerificationException`, so answer 400. A missing or malformed secret throws `InvalidOperationException`, which is your setup, so answer 500.
+
+Each event is a record that derives from `WebhookEvent`, with its `Type`, `Timestamp`, `Workspace` and typed `Data`:
+
+| Type | Record | Data |
+| -- | -- | -- |
+| `message.received` | `MessageReceivedEvent` | `InboundMessage` |
+| `message.status` | `MessageStatusEvent` | `Message` |
+| `message.refused` | `MessageRefusedEvent` | `Message` |
+| `channel.updated` | `ChannelUpdatedEvent` | `Channel` |
+| `webhook.test` | `WebhookTestEvent` | `WebhookTestData` |
+
+A type this version does not know is an `UnknownWebhookEvent` with its raw `Data` as a `JsonElement`, so a new event never breaks your receiver. Answer 2xx within 5 seconds, and drop an event whose `webhook-id` you already took. The [webhook docs](https://airboxhq.dev/docs/webhooks) list every field.
+
 ## Errors
 
 A refused request throws `Airbox.AirboxException` with the API's own `Code`, the HTTP `Status` and the `RequestId` to quote to support.

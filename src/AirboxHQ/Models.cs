@@ -463,6 +463,22 @@ public sealed class InboundMessage
     [JsonPropertyName("text")]
     public Text? Text { get; set; }
 
+    /// <summary>The voice note, when the message is one.</summary>
+    [JsonPropertyName("voice")]
+    public InboundMedia? Voice { get; set; }
+
+    /// <summary>The audio file, when the message is one.</summary>
+    [JsonPropertyName("audio")]
+    public InboundMedia? Audio { get; set; }
+
+    /// <summary>The photo, when the message is one.</summary>
+    [JsonPropertyName("image")]
+    public InboundMedia? Image { get; set; }
+
+    /// <summary>The video, when the message is one.</summary>
+    [JsonPropertyName("video")]
+    public InboundMedia? Video { get; set; }
+
     /// <summary>When it was received.</summary>
     [JsonPropertyName("received_at")]
     public string? ReceivedAt { get; set; }
@@ -470,6 +486,118 @@ public sealed class InboundMessage
     /// <summary>Until when you may answer with free text.</summary>
     [JsonPropertyName("free_text_until")]
     public string? FreeTextUntil { get; set; }
+}
+
+/// <summary>A file a customer sent. Download it with <c>Media.DownloadAsync</c> and <c>MediaId</c> before <c>ExpiresAt</c>.</summary>
+public sealed class InboundMedia
+{
+    /// <summary>The file's id.</summary>
+    [JsonPropertyName("media_id")]
+    public string? MediaId { get; set; }
+
+    /// <summary>The file's MIME type.</summary>
+    [JsonPropertyName("mime_type")]
+    public string? MimeType { get; set; }
+
+    /// <summary>The file's SHA-256 hash.</summary>
+    [JsonPropertyName("sha256")]
+    public string? Sha256 { get; set; }
+
+    /// <summary>Until when the file can be downloaded.</summary>
+    [JsonPropertyName("expires_at")]
+    public string? ExpiresAt { get; set; }
+
+    /// <summary>The caption, when there is one.</summary>
+    [JsonPropertyName("caption")]
+    public string? Caption { get; set; }
+}
+
+/// <summary>A message you sent, with its status.</summary>
+public sealed class Message
+{
+    /// <summary>The message id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The customer's address on the channel.</summary>
+    [JsonPropertyName("to")]
+    public string? To { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The channel, <c>simulator</c> for a test key.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c> or <c>video</c>.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    /// <summary>The text, when the message has one.</summary>
+    [JsonPropertyName("text")]
+    public Text? Text { get; set; }
+
+    /// <summary>The template, when the message is one.</summary>
+    [JsonPropertyName("template")]
+    public Template? Template { get; set; }
+
+    /// <summary>The photo, when the message is one.</summary>
+    [JsonPropertyName("image")]
+    public Image? Image { get; set; }
+
+    /// <summary>The video, when the message is one.</summary>
+    [JsonPropertyName("video")]
+    public Image? Video { get; set; }
+
+    /// <summary>The audio file, when the message is one.</summary>
+    [JsonPropertyName("audio")]
+    public Voice? Audio { get; set; }
+
+    /// <summary>The voice note, when the message is one.</summary>
+    [JsonPropertyName("voice")]
+    public Voice? Voice { get; set; }
+
+    /// <summary><c>queued</c>, <c>sent</c>, <c>delivered</c>, <c>read</c>, <c>failed</c> or <c>refused</c>.</summary>
+    [JsonPropertyName("status")]
+    public string? Status { get; set; }
+
+    /// <summary>Why it failed or was refused, null otherwise.</summary>
+    [JsonPropertyName("error")]
+    public MessageError? Error { get; set; }
+
+    /// <summary>Who sent it.</summary>
+    [JsonPropertyName("sent_by")]
+    public string? SentBy { get; set; }
+
+    /// <summary>When it was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+
+    /// <summary>When it was handed to the channel.</summary>
+    [JsonPropertyName("sent_at")]
+    public string? SentAt { get; set; }
+
+    /// <summary>When it was delivered.</summary>
+    [JsonPropertyName("delivered_at")]
+    public string? DeliveredAt { get; set; }
+
+    /// <summary>When it was read.</summary>
+    [JsonPropertyName("read_at")]
+    public string? ReadAt { get; set; }
+}
+
+/// <summary>Why a message failed or was refused.</summary>
+public sealed class MessageError
+{
+    /// <summary>The API's own code, such as <c>no_consent</c>.</summary>
+    [JsonPropertyName("code")]
+    public string? Code { get; set; }
+
+    /// <summary>What to tell a person.</summary>
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
 }
 
 /// <summary>One of your channels with its status, limits and rules.</summary>
