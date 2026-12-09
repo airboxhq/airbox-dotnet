@@ -1,8 +1,8 @@
 # Airbox .NET SDK
 
-Send WhatsApp and Instagram messages with [Airbox](https://airbox.kz/en) from .NET: one REST API for both.
+Send WhatsApp and Instagram messages with [Airbox](https://airboxhq.dev) from .NET: one REST API for both.
 
-The [docs](https://airbox.kz/en/docs) cover every call, and [llms-full.txt](https://airbox.kz/llms-full.txt) gives a coding agent the whole API in one file.
+The [docs](https://airboxhq.dev/docs) cover every call, and [llms-full.txt](https://airboxhq.dev/llms-full.txt) gives a coding agent the whole API in one file.
 
 ## Install
 
@@ -32,7 +32,7 @@ var data = await client.Messages.SendTextAsync(
 Console.WriteLine(data);
 ```
 
-The channel is `auto` unless you set `Channel`. That is the channel the customer last wrote on. The same key never sends twice.
+The channel is `auto` unless you set `Channel`. That is the channel the customer last wrote on. The same key within 24 hours never sends twice.
 
 `SendImageAsync` and `SendVideoAsync` take a `Url` or a `MediaId` and an optional `Caption`. `SendAudioAsync` and `SendVoiceAsync` take a `Url` or a `MediaId`.
 
