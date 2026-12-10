@@ -34,7 +34,7 @@ Console.WriteLine(data);
 
 The channel is `auto` unless you set `Channel`. That is the channel the customer last wrote on. The same key within 24 hours never sends twice.
 
-`SendImageAsync` and `SendVideoAsync` take a `Url` or a `MediaId` and an optional `Caption`. `SendAudioAsync` and `SendVoiceAsync` take a `Url` or a `MediaId`.
+`SendImageAsync` and `SendVideoAsync` take a `Url` or a `MediaId` and an optional `Caption`. `SendAudioAsync` and `SendVoiceAsync` take a `Url` or a `MediaId`. `SendDocumentAsync` takes the same, a `Filename` and a `Caption`. `SendButtonsAsync`, `SendListAsync` and `SendLocationAsync` send reply buttons, a list to choose from and a point on the map. A tap comes back in `message.received` as `ButtonReply`, with the message it answers in `ReplyTo`, and a choice in a list as `ListReply`. Lists and locations go on WhatsApp only.
 
 ```csharp
 await client.Messages.SendImageAsync(new SendImageParams

@@ -14,7 +14,7 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://api.airboxhq.dev/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.4.0";
+    public const string Version = "0.5.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -203,7 +203,7 @@ public sealed class Messages
 
     internal Messages(AirboxClient client) => _client = client;
 
-    /// <summary>Sends a text, a template, an image or a voice message.</summary>
+    /// <summary>Sends any message, the body as the API takes it.</summary>
     public Task<JsonElement> SendAsync(SendMessageRequest message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
         _client.SendAsync(HttpMethod.Post, "/messages", message, options?.IdempotencyKey, cancellationToken);
 
@@ -259,6 +259,46 @@ public sealed class Messages
             Channel = Resolve(message.Channel, "auto"),
             Type = "voice",
             Voice = new Voice { Url = message.Url, MediaId = message.MediaId },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a document by <c>Url</c> or <c>MediaId</c>, with the <c>Filename</c> the customer sees and an optional caption.</summary>
+    public Task<JsonElement> SendDocumentAsync(SendDocumentParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "document",
+            Document = new Document { Url = message.Url, MediaId = message.MediaId, Filename = message.Filename, Caption = message.Caption },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a text with 1 to 3 reply buttons. A tap comes back in <c>message.received</c> as <c>button_reply</c>.</summary>
+    public Task<JsonElement> SendButtonsAsync(SendButtonsParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "buttons",
+            Buttons = new Buttons { Header = message.Header, Body = message.Body, Footer = message.Footer, Options = message.Options },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a list that opens from its <c>Button</c>, up to 10 rows in all. A choice comes back as <c>list_reply</c>. WhatsApp only.</summary>
+    public Task<JsonElement> SendListAsync(SendListParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "list",
+            List = new ListMessage { Header = message.Header, Body = message.Body, Footer = message.Footer, Button = message.Button, Sections = message.Sections },
+        }, options, cancellationToken);
+
+    /// <summary>Sends a point on the map, with an optional name and address. WhatsApp only.</summary>
+    public Task<JsonElement> SendLocationAsync(SendLocationParams message, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        SendAsync(new SendMessageRequest
+        {
+            To = message.To,
+            Channel = Resolve(message.Channel, "auto"),
+            Type = "location",
+            Location = new Location { Latitude = message.Latitude, Longitude = message.Longitude, Name = message.Name, Address = message.Address },
         }, options, cancellationToken);
 
     internal static string Resolve(string? value, string fallback) => string.IsNullOrEmpty(value) ? fallback : value;
@@ -409,6 +449,9 @@ public sealed class TestResource
             Name = message.Name,
             Type = message.Type,
             Caption = message.Caption,
+            Location = message.Location,
+            ButtonReply = message.ButtonReply,
+            ListReply = message.ListReply,
         }, null, cancellationToken);
 
     private sealed class InboundBody
@@ -418,6 +461,9 @@ public sealed class TestResource
         public string? Name { get; set; }
         public string? Type { get; set; }
         public string? Caption { get; set; }
+        public Location? Location { get; set; }
+        public ButtonOption? ButtonReply { get; set; }
+        public ListRow? ListReply { get; set; }
     }
 }
 

@@ -83,7 +83,7 @@ public class ClientTests
         Assert.Equal("/v1/messages", last.Path);
         Assert.Equal("Bearer key_test", last.Headers["Authorization"]);
         Assert.Equal("order-1", last.Headers["Idempotency-Key"]);
-        Assert.Equal("airbox-dotnet/0.4.0", last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.5.0", last.Headers["User-Agent"]);
         Assert.StartsWith("application/json", last.ContentType);
         Assert.Equal("{\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Hi\"}}", last.Text);
         Assert.Equal("m1", data.GetProperty("id").GetString());
@@ -151,6 +151,40 @@ public class ClientTests
 
         await client.Messages.SendVoiceAsync(new SendVoiceParams { To = "1", MediaId = "m2", Channel = "whatsapp" });
         Assert.Equal("{\"to\":\"1\",\"channel\":\"whatsapp\",\"type\":\"voice\",\"voice\":{\"media_id\":\"m2\"}}", handler.Last.Text);
+    }
+
+    [Fact]
+    public async Task SendDocumentButtonsListAndLocationLeaveNullsOut()
+    {
+        var (client, handler) = Make(new FakeHandler(SentAnswer));
+        await client.Messages.SendDocumentAsync(new SendDocumentParams { To = "1", Url = "https://x/1042.pdf", Filename = "invoice-1042.pdf" });
+        Assert.Equal("{\"to\":\"1\",\"channel\":\"auto\",\"type\":\"document\",\"document\":{\"url\":\"https://x/1042.pdf\",\"filename\":\"invoice-1042.pdf\"}}", handler.Last!.Text);
+
+        await client.Messages.SendButtonsAsync(new SendButtonsParams { To = "1", Body = "When?", Options = new List<ButtonOption> { new() { Id = "today", Title = "Today" } } });
+        Assert.Equal("{\"to\":\"1\",\"channel\":\"auto\",\"type\":\"buttons\",\"buttons\":{\"body\":\"When?\",\"options\":[{\"id\":\"today\",\"title\":\"Today\"}]}}", handler.Last.Text);
+
+        await client.Messages.SendListAsync(new SendListParams
+        {
+            To = "1",
+            Body = "When?",
+            Button = "Pick",
+            Sections = new List<ListSection> { new() { Title = "Today", Rows = new List<ListRow> { new() { Id = "today-18", Title = "18:00" } } } },
+            Channel = "whatsapp",
+        });
+        Assert.Equal("{\"to\":\"1\",\"channel\":\"whatsapp\",\"type\":\"list\",\"list\":{\"body\":\"When?\",\"button\":\"Pick\",\"sections\":[{\"title\":\"Today\",\"rows\":[{\"id\":\"today-18\",\"title\":\"18:00\"}]}]}}", handler.Last.Text);
+
+        await client.Messages.SendLocationAsync(new SendLocationParams { To = "1", Latitude = 43.238949, Longitude = 76.889709, Name = "Pickup point" });
+        Assert.Equal("{\"to\":\"1\",\"channel\":\"auto\",\"type\":\"location\",\"location\":{\"latitude\":43.238949,\"longitude\":76.889709,\"name\":\"Pickup point\"}}", handler.Last.Text);
+    }
+
+    [Fact]
+    public async Task InboundTapIsSentAndReadBack()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"id\":\"i2\",\"type\":\"button_reply\",\"button_reply\":{\"id\":\"today\",\"title\":\"Today\",\"reply_to\":\"m1\"}}"));
+        var message = await client.Test.InboundAsync(new InboundParams { From = "1", Type = "button_reply", ButtonReply = new ButtonOption { Id = "today", Title = "Today" } });
+
+        Assert.Equal("{\"from\":\"1\",\"type\":\"button_reply\",\"button_reply\":{\"id\":\"today\",\"title\":\"Today\"}}", handler.Last!.Text);
+        Assert.Equal("m1", message.ButtonReply!.ReplyTo);
     }
 
     [Fact]

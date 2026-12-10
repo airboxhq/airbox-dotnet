@@ -12,7 +12,7 @@ public sealed class SendMessageRequest
     /// <summary><c>whatsapp</c>, <c>instagram</c> or <c>auto</c>.</summary>
     public string? Channel { get; set; }
 
-    /// <summary><c>text</c>, <c>template</c>, <c>image</c>, <c>video</c>, <c>audio</c> or <c>voice</c>.</summary>
+    /// <summary><c>text</c>, <c>template</c>, <c>image</c>, <c>video</c>, <c>audio</c>, <c>voice</c>, <c>document</c>, <c>buttons</c>, <c>list</c> or <c>location</c>.</summary>
     public string? Type { get; set; }
 
     /// <summary>A text's content.</summary>
@@ -32,6 +32,119 @@ public sealed class SendMessageRequest
 
     /// <summary>A voice message by link or uploaded media id.</summary>
     public Voice? Voice { get; set; }
+
+    /// <summary>A document by link or uploaded media id.</summary>
+    public Document? Document { get; set; }
+
+    /// <summary>A text with reply buttons.</summary>
+    public Buttons? Buttons { get; set; }
+
+    /// <summary>A list to choose from.</summary>
+    public ListMessage? List { get; set; }
+
+    /// <summary>A point on the map.</summary>
+    public Location? Location { get; set; }
+}
+
+/// <summary>A document to send, with the name the customer sees.</summary>
+public sealed class Document
+{
+    /// <summary>A public link to the file.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    [JsonPropertyName("media_id")]
+    public string? MediaId { get; set; }
+
+    /// <summary>The name the customer sees.</summary>
+    public string? Filename { get; set; }
+
+    /// <summary>The text under the document.</summary>
+    public string? Caption { get; set; }
+}
+
+/// <summary>A reply button: the <c>Id</c> you get back on a tap, and the <c>Title</c> on the button, up to 20 characters.</summary>
+public sealed class ButtonOption
+{
+    /// <summary>What a tap sends back.</summary>
+    public string? Id { get; set; }
+
+    /// <summary>What the button says.</summary>
+    public string? Title { get; set; }
+}
+
+/// <summary>A text with 1 to 3 reply buttons.</summary>
+public sealed class Buttons
+{
+    /// <summary>A line above the text, up to 60 characters.</summary>
+    public string? Header { get; set; }
+
+    /// <summary>The text.</summary>
+    public string? Body { get; set; }
+
+    /// <summary>A line under the text, up to 60 characters.</summary>
+    public string? Footer { get; set; }
+
+    /// <summary>The buttons, ids and titles all different.</summary>
+    public List<ButtonOption>? Options { get; set; }
+}
+
+/// <summary>A row of a list: the <c>Id</c> you get back on a choice, a <c>Title</c> up to 24 characters and a <c>Description</c> up to 72.</summary>
+public sealed class ListRow
+{
+    /// <summary>What a choice sends back.</summary>
+    public string? Id { get; set; }
+
+    /// <summary>What the row says.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>A line under the title.</summary>
+    public string? Description { get; set; }
+}
+
+/// <summary>A titled group of a list's rows.</summary>
+public sealed class ListSection
+{
+    /// <summary>The section's title, up to 24 characters.</summary>
+    public string? Title { get; set; }
+
+    /// <summary>Its rows.</summary>
+    public List<ListRow>? Rows { get; set; }
+}
+
+/// <summary>A list that opens from its button, up to 10 rows in all. WhatsApp only.</summary>
+public sealed class ListMessage
+{
+    /// <summary>A line above the text, up to 60 characters.</summary>
+    public string? Header { get; set; }
+
+    /// <summary>The text.</summary>
+    public string? Body { get; set; }
+
+    /// <summary>A line under the text, up to 60 characters.</summary>
+    public string? Footer { get; set; }
+
+    /// <summary>The button that opens the list, up to 20 characters.</summary>
+    public string? Button { get; set; }
+
+    /// <summary>The sections.</summary>
+    public List<ListSection>? Sections { get; set; }
+}
+
+/// <summary>A point on the map. WhatsApp only.</summary>
+public sealed class Location
+{
+    /// <summary>From -90 to 90.</summary>
+    public double Latitude { get; set; }
+
+    /// <summary>From -180 to 180.</summary>
+    public double Longitude { get; set; }
+
+    /// <summary>The place's name, shown under the map.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The place's address, shown under the map.</summary>
+    public string? Address { get; set; }
 }
 
 /// <summary>A text message's content.</summary>
@@ -207,6 +320,97 @@ public sealed class UploadParams
     public string? Channel { get; set; }
 }
 
+/// <summary>A document to send, by <see cref="Url"/> or <see cref="MediaId"/>. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendDocumentParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A public link to the file.</summary>
+    public string? Url { get; set; }
+
+    /// <summary>The id of an uploaded file.</summary>
+    public string? MediaId { get; set; }
+
+    /// <summary>The name the customer sees. An uploaded file keeps its own without it.</summary>
+    public string? Filename { get; set; }
+
+    /// <summary>The text under the document.</summary>
+    public string? Caption { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A text with 1 to 3 reply buttons to send. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendButtonsParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A line above the text.</summary>
+    public string? Header { get; set; }
+
+    /// <summary>The text.</summary>
+    public string? Body { get; set; }
+
+    /// <summary>A line under the text.</summary>
+    public string? Footer { get; set; }
+
+    /// <summary>The buttons.</summary>
+    public List<ButtonOption>? Options { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A list to send. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendListParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>A line above the text.</summary>
+    public string? Header { get; set; }
+
+    /// <summary>The text.</summary>
+    public string? Body { get; set; }
+
+    /// <summary>A line under the text.</summary>
+    public string? Footer { get; set; }
+
+    /// <summary>The button that opens the list.</summary>
+    public string? Button { get; set; }
+
+    /// <summary>The sections, up to 10 rows in all.</summary>
+    public List<ListSection>? Sections { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
+/// <summary>A point on the map to send. An empty <see cref="Channel"/> means <c>auto</c>.</summary>
+public sealed class SendLocationParams
+{
+    /// <summary>The customer.</summary>
+    public string? To { get; set; }
+
+    /// <summary>From -90 to 90.</summary>
+    public double Latitude { get; set; }
+
+    /// <summary>From -180 to 180.</summary>
+    public double Longitude { get; set; }
+
+    /// <summary>The place's name.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>The place's address.</summary>
+    public string? Address { get; set; }
+
+    /// <summary>The channel, <c>auto</c> by default.</summary>
+    public string? Channel { get; set; }
+}
+
 /// <summary>A made-up customer message for a test key.</summary>
 public sealed class InboundParams
 {
@@ -224,6 +428,15 @@ public sealed class InboundParams
 
     /// <summary>A caption, for a media type.</summary>
     public string? Caption { get; set; }
+
+    /// <summary>A shared place, with <c>Type</c> <c>location</c>.</summary>
+    public Location? Location { get; set; }
+
+    /// <summary>A tap on the last buttons the test key sent the number, with <c>Type</c> <c>button_reply</c>.</summary>
+    public ButtonOption? ButtonReply { get; set; }
+
+    /// <summary>A choice in the last list the test key sent the number, with <c>Type</c> <c>list_reply</c>.</summary>
+    public ListRow? ListReply { get; set; }
 }
 
 /// <summary>An uploaded file, ready to send by its id.</summary>
@@ -375,7 +588,7 @@ public sealed class ConversationMessage
     [JsonPropertyName("channel")]
     public string? Channel { get; set; }
 
-    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c> or <c>video</c>.</summary>
+    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c>, <c>video</c>, <c>document</c>, <c>buttons</c>, <c>list</c> or <c>location</c>.</summary>
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 
@@ -479,6 +692,22 @@ public sealed class InboundMessage
     [JsonPropertyName("video")]
     public InboundMedia? Video { get; set; }
 
+    /// <summary>The document, when the message is one.</summary>
+    [JsonPropertyName("document")]
+    public InboundMedia? Document { get; set; }
+
+    /// <summary>The place the customer shared, when the message is one.</summary>
+    [JsonPropertyName("location")]
+    public InboundLocation? Location { get; set; }
+
+    /// <summary>A tap on your buttons or a template's, when the message is one.</summary>
+    [JsonPropertyName("button_reply")]
+    public ButtonReply? ButtonReply { get; set; }
+
+    /// <summary>A choice in your list, when the message is one.</summary>
+    [JsonPropertyName("list_reply")]
+    public ListReply? ListReply { get; set; }
+
     /// <summary>When it was received.</summary>
     [JsonPropertyName("received_at")]
     public string? ReceivedAt { get; set; }
@@ -510,6 +739,70 @@ public sealed class InboundMedia
     /// <summary>The caption, when there is one.</summary>
     [JsonPropertyName("caption")]
     public string? Caption { get; set; }
+
+    /// <summary>A document's name as the customer sent it, null on Instagram.</summary>
+    [JsonPropertyName("filename")]
+    public string? Filename { get; set; }
+}
+
+/// <summary>A place a customer shared. Name, address and link are null when WhatsApp gives none.</summary>
+public sealed class InboundLocation
+{
+    /// <summary>The latitude.</summary>
+    [JsonPropertyName("latitude")]
+    public double Latitude { get; set; }
+
+    /// <summary>The longitude.</summary>
+    [JsonPropertyName("longitude")]
+    public double Longitude { get; set; }
+
+    /// <summary>The place's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>The place's address.</summary>
+    [JsonPropertyName("address")]
+    public string? Address { get; set; }
+
+    /// <summary>A link to the place.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+}
+
+/// <summary>A tap on a button. <c>ReplyTo</c> is the message it answers, null when that did not go through Airbox.</summary>
+public sealed class ButtonReply
+{
+    /// <summary>The button's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The button's title.</summary>
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    /// <summary>The id of the message it answers.</summary>
+    [JsonPropertyName("reply_to")]
+    public string? ReplyTo { get; set; }
+}
+
+/// <summary>A choice in a list. <c>ReplyTo</c> is the list it answers.</summary>
+public sealed class ListReply
+{
+    /// <summary>The row's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The row's title.</summary>
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    /// <summary>The row's description.</summary>
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    /// <summary>The id of the list it answers.</summary>
+    [JsonPropertyName("reply_to")]
+    public string? ReplyTo { get; set; }
 }
 
 /// <summary>A message you sent, with its status.</summary>
@@ -531,7 +824,7 @@ public sealed class Message
     [JsonPropertyName("channel")]
     public string? Channel { get; set; }
 
-    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c> or <c>video</c>.</summary>
+    /// <summary>The message type: <c>text</c>, <c>template</c>, <c>voice</c>, <c>audio</c>, <c>image</c>, <c>video</c>, <c>document</c>, <c>buttons</c>, <c>list</c> or <c>location</c>.</summary>
     [JsonPropertyName("type")]
     public string? Type { get; set; }
 
@@ -558,6 +851,22 @@ public sealed class Message
     /// <summary>The voice note, when the message is one.</summary>
     [JsonPropertyName("voice")]
     public Voice? Voice { get; set; }
+
+    /// <summary>The document, when the message is one.</summary>
+    [JsonPropertyName("document")]
+    public Document? Document { get; set; }
+
+    /// <summary>The buttons, when the message has them.</summary>
+    [JsonPropertyName("buttons")]
+    public Buttons? Buttons { get; set; }
+
+    /// <summary>The list, when the message is one.</summary>
+    [JsonPropertyName("list")]
+    public ListMessage? List { get; set; }
+
+    /// <summary>The location, when the message is one.</summary>
+    [JsonPropertyName("location")]
+    public Location? Location { get; set; }
 
     /// <summary><c>queued</c>, <c>sent</c>, <c>delivered</c>, <c>read</c>, <c>failed</c> or <c>refused</c>.</summary>
     [JsonPropertyName("status")]
@@ -726,6 +1035,10 @@ public sealed class ChannelRules
     /// <summary>True when the channel sends templates.</summary>
     [JsonPropertyName("templates")]
     public bool? Templates { get; set; }
+
+    /// <summary>The values of <c>type</c> the channel takes. Another gets <c>type_unsupported</c>.</summary>
+    [JsonPropertyName("types")]
+    public List<string>? Types { get; set; }
 
     /// <summary>The receipts it reports, such as <c>delivered</c> and <c>read</c>.</summary>
     [JsonPropertyName("receipts")]
