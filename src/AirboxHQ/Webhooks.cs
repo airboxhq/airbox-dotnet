@@ -27,6 +27,16 @@ public sealed class WebhookWorkspace
     public string? Name { get; set; }
 }
 
+/// <summary>Whether an event is test or live.</summary>
+public enum WebhookMode
+{
+    /// <summary>From the simulator, or the test event.</summary>
+    Test,
+
+    /// <summary>From a real channel.</summary>
+    Live,
+}
+
 /// <summary>The data of a <c>webhook.test</c> event.</summary>
 public sealed class WebhookTestData
 {
@@ -40,6 +50,9 @@ public abstract record WebhookEvent
 {
     /// <summary>What happened, such as <c>message.received</c>.</summary>
     public string Type { get; init; } = "";
+
+    /// <summary><see cref="WebhookMode.Test"/> for the simulator and the test event, <see cref="WebhookMode.Live"/> for real channels, so one address can hear both. Null on events sent before 12 December 2026.</summary>
+    public WebhookMode? Mode { get; init; }
 
     /// <summary>When the event happened.</summary>
     public string? Timestamp { get; init; }
@@ -218,6 +231,9 @@ public static class Webhooks
             }
 
             var type = typeElement.GetString()!;
+            WebhookMode? mode = root.TryGetProperty("mode", out var m) && m.ValueKind == JsonValueKind.String
+                ? m.GetString() switch { "test" => WebhookMode.Test, "live" => WebhookMode.Live, _ => null }
+                : null;
             var timestamp = root.TryGetProperty("timestamp", out var at) && at.ValueKind == JsonValueKind.String ? at.GetString() : null;
             var workspace = root.TryGetProperty("workspace", out var w) && w.ValueKind == JsonValueKind.Object ? w.Deserialize<WebhookWorkspace>(AirboxClient.Json) : null;
             var data = root.TryGetProperty("data", out var d) ? d.Clone() : default;
@@ -226,12 +242,12 @@ public static class Webhooks
 
             return type switch
             {
-                "message.received" => new MessageReceivedEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = Read<InboundMessage>() },
-                "message.status" => new MessageStatusEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
-                "message.refused" => new MessageRefusedEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
-                "channel.updated" => new ChannelUpdatedEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = Read<Channel>() },
-                "webhook.test" => new WebhookTestEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = Read<WebhookTestData>() },
-                _ => new UnknownWebhookEvent { Type = type, Timestamp = timestamp, Workspace = workspace, Data = data },
+                "message.received" => new MessageReceivedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<InboundMessage>() },
+                "message.status" => new MessageStatusEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
+                "message.refused" => new MessageRefusedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
+                "channel.updated" => new ChannelUpdatedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Channel>() },
+                "webhook.test" => new WebhookTestEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<WebhookTestData>() },
+                _ => new UnknownWebhookEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = data },
             };
         }
         catch (JsonException)

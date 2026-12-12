@@ -157,7 +157,7 @@ app.MapPost("/airbox", async (HttpRequest request) =>
 
 A refused event throws `WebhookVerificationException`, so answer 400. A missing or malformed secret throws `InvalidOperationException`, which is your setup, so answer 500.
 
-Each event is a record that derives from `WebhookEvent`, with its `Type`, `Timestamp`, `Workspace` and typed `Data`:
+Each event is a record that derives from `WebhookEvent`, with its `Type`, `Mode`, `Timestamp`, `Workspace` and typed `Data`. `Mode` is `WebhookMode.Test` for the simulator and the test event, `WebhookMode.Live` for real channels, so one address can hear both. It is `null` on events sent before 12 December 2026:
 
 | Type | Record | Data |
 | -- | -- | -- |

@@ -34,7 +34,7 @@ public class WebhookTests
     private static Dictionary<string, string> Headers(string body) => HeadersAt(body, 0);
 
     private static string Envelope(string type, string data) =>
-        "{\"type\":\"" + type + "\",\"timestamp\":\"2026-10-09T09:30:00+00:00\",\"workspace\":{\"id\":\"ws_1\",\"name\":\"Smile Clinic\"},\"data\":" + data + "}";
+        "{\"type\":\"" + type + "\",\"mode\":\"live\",\"timestamp\":\"2026-10-09T09:30:00+00:00\",\"workspace\":{\"id\":\"ws_1\",\"name\":\"Smile Clinic\"},\"data\":" + data + "}";
 
     private static string TestBody() => Envelope("webhook.test", "{\"message\":\"Hello\"}");
 
@@ -54,6 +54,7 @@ public class WebhookTests
         Assert.Equal("webhook.test", test.Type);
         Assert.False(string.IsNullOrEmpty(test.Data.Message));
         Assert.Equal("Smile Clinic", test.Workspace!.Name);
+        Assert.Null(test.Mode);
 
         Assert.Throws<WebhookVerificationException>(() => Webhooks.Verify(VectorBody, headers, Secret));
     }
@@ -68,6 +69,7 @@ public class WebhookTests
         var body = Envelope("message.received", inbound);
         var received = Assert.IsType<MessageReceivedEvent>(Webhooks.Verify(body, Headers(body), Secret));
         Assert.Equal("2026-10-09T09:30:00+00:00", received.Timestamp);
+        Assert.Equal(WebhookMode.Live, received.Mode);
         Assert.Equal("ws_1", received.Workspace!.Id);
         Assert.Equal("voice", received.Data.Type);
         Assert.Equal("med_1", received.Data.Voice!.MediaId);
