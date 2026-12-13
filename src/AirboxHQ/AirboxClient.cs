@@ -14,7 +14,7 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://api.airboxhq.dev/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.6.0";
+    public const string Version = "0.7.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {

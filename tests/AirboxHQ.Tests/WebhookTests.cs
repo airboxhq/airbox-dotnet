@@ -55,6 +55,7 @@ public class WebhookTests
         Assert.False(string.IsNullOrEmpty(test.Data.Message));
         Assert.Equal("Smile Clinic", test.Workspace!.Name);
         Assert.Null(test.Mode);
+        Assert.Equal("msg_test_1", test.Id);
 
         Assert.Throws<WebhookVerificationException>(() => Webhooks.Verify(VectorBody, headers, Secret));
     }
@@ -70,6 +71,7 @@ public class WebhookTests
         var received = Assert.IsType<MessageReceivedEvent>(Webhooks.Verify(body, Headers(body), Secret));
         Assert.Equal("2026-10-09T09:30:00+00:00", received.Timestamp);
         Assert.Equal(WebhookMode.Live, received.Mode);
+        Assert.Equal("msg_1", received.Id);
         Assert.Equal("ws_1", received.Workspace!.Id);
         Assert.Equal("voice", received.Data.Type);
         Assert.Equal("med_1", received.Data.Voice!.MediaId);
@@ -103,6 +105,7 @@ public class WebhookTests
         var unknown = Assert.IsType<UnknownWebhookEvent>(Webhooks.Verify(body, Headers(body), Secret));
 
         Assert.Equal("template.approved", unknown.Type);
+        Assert.Equal("msg_1", unknown.Id);
         Assert.Equal("order_ready", unknown.Data.GetProperty("name").GetString());
     }
 

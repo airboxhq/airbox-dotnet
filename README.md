@@ -157,7 +157,7 @@ app.MapPost("/airbox", async (HttpRequest request) =>
 
 A refused event throws `WebhookVerificationException`, so answer 400. A missing or malformed secret throws `InvalidOperationException`, which is your setup, so answer 500.
 
-Each event is a record that derives from `WebhookEvent`, with its `Type`, `Mode`, `Timestamp`, `Workspace` and typed `Data`. `Mode` is `WebhookMode.Test` for the simulator and the test event, `WebhookMode.Live` for real channels, so one address can hear both. It is `null` on events sent before 12 December 2026:
+Each event is a record that derives from `WebhookEvent`, with its `Id`, `Type`, `Mode`, `Timestamp`, `Workspace` and typed `Data`. `Id` is the `webhook-id` header, the same on every retry, so skip an id you have handled. `Mode` is `WebhookMode.Test` for the simulator and the test event, `WebhookMode.Live` for real channels, so one address can hear both. It is `null` on events sent before 12 December 2026:
 
 | Type | Record | Data |
 | -- | -- | -- |
@@ -167,7 +167,7 @@ Each event is a record that derives from `WebhookEvent`, with its `Type`, `Mode`
 | `channel.updated` | `ChannelUpdatedEvent` | `Channel` |
 | `webhook.test` | `WebhookTestEvent` | `WebhookTestData` |
 
-A type this version does not know is an `UnknownWebhookEvent` with its raw `Data` as a `JsonElement`, so a new event never breaks your receiver. Answer 2xx within 5 seconds, and drop an event whose `webhook-id` you already took. The [webhook docs](https://airboxhq.dev/docs/webhooks) list every field.
+A type this version does not know is an `UnknownWebhookEvent` with its raw `Data` as a `JsonElement`, so a new event never breaks your receiver. Answer 2xx within 5 seconds. The [webhook docs](https://airboxhq.dev/docs/webhooks) list every field.
 
 To try a receiver on your computer, the [Airbox CLI](https://github.com/airboxhq/cli) forwards your workspace's test events to it, signed as Airbox signs them. It takes a test key from `AIRBOX_API_KEY` and saves the listen secret as `AIRBOX_WEBHOOK_SECRET` in `.env`:
 

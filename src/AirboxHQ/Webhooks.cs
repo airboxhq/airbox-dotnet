@@ -48,6 +48,9 @@ public sealed class WebhookTestData
 /// <summary>A verified event. Switch on its type to reach the typed <c>Data</c>.</summary>
 public abstract record WebhookEvent
 {
+    /// <summary>The event's <c>webhook-id</c> header, the same on every retry, so skip an id you have handled.</summary>
+    public string Id { get; init; } = "";
+
     /// <summary>What happened, such as <c>message.received</c>.</summary>
     public string Type { get; init; } = "";
 
@@ -181,7 +184,7 @@ public static class Webhooks
             throw new WebhookVerificationException("no signature matches.");
         }
 
-        return Parse(payload);
+        return Parse(payload) with { Id = id };
     }
 
     private static byte[] Key(string? secret)
