@@ -122,6 +122,13 @@ InboundMessage inbound = await client.Test.InboundAsync(new InboundParams
 });
 ```
 
+`ReplyTo = new ReplyTo { Type = "story", Id = "st1" }` on a text makes it an answer to an Instagram story. `client.Test.ReactionAsync` writes a reaction and returns a `Reaction`, and `client.Test.EditAsync` writes an edit of a text and returns an `Edit`:
+
+```csharp
+Reaction reaction = await client.Test.ReactionAsync(new ReactionParams { From = "+77011234567", MessageId = inbound.Id, Emoji = "👍" });
+Edit edit = await client.Test.EditAsync(new EditParams { From = "+77011234567", MessageId = inbound.Id, Text = "Hello, world!" });
+```
+
 ## Webhooks
 
 Airbox signs every event it sends to your webhook address. `Webhooks.Verify` checks the signature and the age, then returns the event typed. It needs no API key and no client, so a receiver can use it alone. Pass the raw body exactly as received, never re-encoded JSON.
@@ -162,10 +169,14 @@ Each event is a record that derives from `WebhookEvent`, with its `Id`, `Type`, 
 | Type | Record | Data |
 | -- | -- | -- |
 | `message.received` | `MessageReceivedEvent` | `InboundMessage` |
+| `message.reaction` | `MessageReactionEvent` | `Reaction` |
+| `message.edited` | `MessageEditedEvent` | `Edit` |
 | `message.status` | `MessageStatusEvent` | `Message` |
 | `message.refused` | `MessageRefusedEvent` | `Message` |
 | `channel.updated` | `ChannelUpdatedEvent` | `Channel` |
 | `webhook.test` | `WebhookTestEvent` | `WebhookTestData` |
+
+A message on Instagram that answers a story has `ReplyTo` with the story's `Id` and `Url`, and one the customer edited has `EditedAt` and the new text. Both are `null` otherwise.
 
 A type this version does not know is an `UnknownWebhookEvent` with its raw `Data` as a `JsonElement`, so a new event never breaks your receiver. Answer 2xx within 5 seconds. The [webhook docs](https://airboxhq.dev/docs/webhooks) list every field.
 

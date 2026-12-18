@@ -77,6 +77,26 @@ public class WebhookTests
         Assert.Equal("med_1", received.Data.Voice!.MediaId);
         Assert.Null(received.Data.Voice.Sha256);
 
+        body = Envelope("message.reaction", "{\"message_id\":null,\"contact_id\":\"c1\",\"from\":\"+77011234567\",\"user_id\":null,\"username\":null,\"channel\":\"whatsapp\",\"emoji\":\"x\",\"action\":\"added\",\"reacted_at\":\"2026-10-09T09:30:00+00:00\"}");
+        var reaction = Assert.IsType<MessageReactionEvent>(Webhooks.Verify(body, Headers(body), Secret));
+        Assert.Equal("message.reaction", reaction.Type);
+        Assert.Equal("msg_1", reaction.Id);
+        Assert.Equal(WebhookMode.Live, reaction.Mode);
+        Assert.Equal("ws_1", reaction.Workspace!.Id);
+        Assert.Null(reaction.Data.MessageId);
+        Assert.Equal("x", reaction.Data.Emoji);
+        Assert.Equal("added", reaction.Data.Action);
+
+        body = Envelope("message.edited", "{\"id\":\"m1\",\"contact_id\":\"c1\",\"from\":null,\"user_id\":null,\"username\":null,\"channel\":\"instagram\",\"text\":\"New\",\"edit_count\":1,\"edited_at\":\"2026-10-09T09:30:00+00:00\"}");
+        var edited = Assert.IsType<MessageEditedEvent>(Webhooks.Verify(body, Headers(body), Secret));
+        Assert.Equal("message.edited", edited.Type);
+        Assert.Equal("msg_1", edited.Id);
+        Assert.Equal(WebhookMode.Live, edited.Mode);
+        Assert.Equal("m1", edited.Data.Id);
+        Assert.Equal("New", edited.Data.Text);
+        Assert.Equal(1, edited.Data.EditCount);
+        Assert.Null(edited.Data.From);
+
         body = Envelope("message.status", message);
         var status = Assert.IsType<MessageStatusEvent>(Webhooks.Verify(body, Headers(body), Secret));
         Assert.Equal("refused", status.Data.Status);

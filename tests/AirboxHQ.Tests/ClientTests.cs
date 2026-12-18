@@ -83,7 +83,7 @@ public class ClientTests
         Assert.Equal("/v1/messages", last.Path);
         Assert.Equal("Bearer key_test", last.Headers["Authorization"]);
         Assert.Equal("order-1", last.Headers["Idempotency-Key"]);
-        Assert.Equal("airbox-dotnet/0.8.0", last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.9.0", last.Headers["User-Agent"]);
         Assert.StartsWith("application/json", last.ContentType);
         Assert.Equal("{\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Hi\"}}", last.Text);
         Assert.Equal("m1", data.GetProperty("id").GetString());
@@ -471,6 +471,73 @@ public class ClientTests
         Assert.Contains("\"to\":\"KZ.13491208655302741918\"", sent.Last!.Text);
         Assert.Equal("KZ.13491208655302741918", message.GetProperty("user_id").GetString());
         Assert.Equal(JsonValueKind.Null, message.GetProperty("username").ValueKind);
+    }
+
+    [Fact]
+    public async Task AStoryReplyIsSentAndReadBack()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"id\":\"i4\",\"type\":\"text\",\"text\":{\"body\":\"Nice\"},\"reply_to\":{\"type\":\"story\",\"id\":\"st1\",\"url\":null},\"edited_at\":\"2026-10-09T09:31:00+00:00\"}", HttpStatusCode.Accepted));
+        var message = await client.Test.InboundAsync(new InboundParams { From = "1", Text = "Nice", ReplyTo = new ReplyTo { Type = "story", Id = "st1" } });
+
+        Assert.Equal("{\"from\":\"1\",\"text\":{\"body\":\"Nice\"},\"reply_to\":{\"type\":\"story\",\"id\":\"st1\"}}", handler.Last!.Text);
+        Assert.Equal("story", message.ReplyTo!.Type);
+        Assert.Equal("st1", message.ReplyTo.Id);
+        Assert.Null(message.ReplyTo.Url);
+        Assert.Equal("2026-10-09T09:31:00+00:00", message.EditedAt);
+
+        var (plain, _) = Make(new FakeHandler("{\"id\":\"i5\",\"reply_to\":null,\"edited_at\":null}"));
+        var none = await plain.Test.InboundAsync(new InboundParams { From = "1", Text = "Hi" });
+        Assert.Null(none.ReplyTo);
+        Assert.Null(none.EditedAt);
+    }
+
+    [Fact]
+    public async Task AConversationMessageCarriesReplyToAndEditedAt()
+    {
+        var (client, _) = Make(new FakeHandler("{\"data\":[{\"direction\":\"inbound\",\"id\":\"m1\",\"from\":\"ig1\",\"channel\":\"instagram\",\"type\":\"text\",\"reply_to\":{\"type\":\"story\",\"id\":\"st1\",\"url\":\"https://example.com/s\"},\"edited_at\":\"2026-10-09T09:31:00+00:00\"}],\"has_more\":false}"));
+        var page = await client.Contacts.ListMessagesAsync("c1");
+
+        var message = Assert.Single(page.Data);
+        Assert.Equal("https://example.com/s", message.ReplyTo!.Url);
+        Assert.Equal("2026-10-09T09:31:00+00:00", message.EditedAt);
+    }
+
+    [Fact]
+    public async Task ATestReactionIsSentAndReadBack()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"message_id\":\"m1\",\"contact_id\":\"c1\",\"from\":\"+77011234567\",\"user_id\":null,\"username\":null,\"channel\":\"simulator\",\"emoji\":\"x\",\"action\":\"added\",\"reacted_at\":\"2026-10-09T09:30:00+00:00\"}", HttpStatusCode.Accepted));
+        var reaction = await client.Test.ReactionAsync(new ReactionParams { From = "+77011234567", MessageId = "m1", Emoji = "x" });
+
+        Assert.Equal(HttpMethod.Post, handler.Last!.Method);
+        Assert.Equal("/v1/test/inbound", handler.Last.Path);
+        Assert.Equal("{\"from\":\"+77011234567\",\"type\":\"reaction\",\"reaction\":{\"message_id\":\"m1\",\"emoji\":\"x\"}}", handler.Last.Text);
+        Assert.Equal("m1", reaction.MessageId);
+        Assert.Equal("added", reaction.Action);
+        Assert.Equal("simulator", reaction.Channel);
+        Assert.Null(reaction.UserId);
+
+        var (taker, taken) = Make(new FakeHandler("{\"message_id\":null,\"contact_id\":\"c1\",\"from\":\"+77011234567\",\"user_id\":null,\"username\":null,\"channel\":\"simulator\",\"emoji\":\"\",\"action\":\"removed\",\"reacted_at\":\"2026-10-09T09:30:00+00:00\"}", HttpStatusCode.Accepted));
+        var removed = await taker.Test.ReactionAsync(new ReactionParams { From = "+77011234567", MessageId = "m1", Action = "removed" });
+
+        Assert.Equal("{\"from\":\"+77011234567\",\"type\":\"reaction\",\"reaction\":{\"message_id\":\"m1\",\"action\":\"removed\"}}", taken.Last!.Text);
+        Assert.Null(removed.MessageId);
+        Assert.Equal("removed", removed.Action);
+        Assert.Equal("", removed.Emoji);
+    }
+
+    [Fact]
+    public async Task ATestEditIsSentAndReadBack()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"id\":\"m1\",\"contact_id\":\"c1\",\"from\":\"+77011234567\",\"user_id\":null,\"username\":null,\"channel\":\"simulator\",\"text\":\"New\",\"edit_count\":2,\"edited_at\":\"2026-10-09T09:30:00+00:00\"}", HttpStatusCode.Accepted));
+        var edit = await client.Test.EditAsync(new EditParams { From = "+77011234567", MessageId = "m1", Text = "New" });
+
+        Assert.Equal(HttpMethod.Post, handler.Last!.Method);
+        Assert.Equal("/v1/test/inbound", handler.Last.Path);
+        Assert.Equal("{\"from\":\"+77011234567\",\"type\":\"edit\",\"edit\":{\"message_id\":\"m1\",\"text\":\"New\"}}", handler.Last.Text);
+        Assert.Equal("m1", edit.Id);
+        Assert.Equal("New", edit.Text);
+        Assert.Equal(2, edit.EditCount);
+        Assert.Equal("2026-10-09T09:30:00+00:00", edit.EditedAt);
     }
 
     [Fact]

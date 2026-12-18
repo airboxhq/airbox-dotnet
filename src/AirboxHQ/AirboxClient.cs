@@ -14,7 +14,7 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://api.airboxhq.dev/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.8.0";
+    public const string Version = "0.9.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -452,6 +452,25 @@ public sealed class TestResource
             Location = message.Location,
             ButtonReply = message.ButtonReply,
             ListReply = message.ListReply,
+            ReplyTo = message.ReplyTo,
+        }, null, cancellationToken);
+
+    /// <summary>Writes a reaction as a customer. Only a test key may call it.</summary>
+    public Task<Reaction> ReactionAsync(ReactionParams reaction, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Reaction>(HttpMethod.Post, "/test/inbound", new ReactionBody
+        {
+            From = reaction.From,
+            Type = "reaction",
+            Reaction = new ReactionContent { MessageId = reaction.MessageId, Emoji = reaction.Emoji, Action = reaction.Action },
+        }, null, cancellationToken);
+
+    /// <summary>Writes an edit as a customer of a text they wrote. Only a test key may call it.</summary>
+    public Task<Edit> EditAsync(EditParams edit, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<Edit>(HttpMethod.Post, "/test/inbound", new EditBody
+        {
+            From = edit.From,
+            Type = "edit",
+            Edit = new EditContent { MessageId = edit.MessageId, Text = edit.Text },
         }, null, cancellationToken);
 
     private sealed class InboundBody
@@ -464,6 +483,34 @@ public sealed class TestResource
         public Location? Location { get; set; }
         public ButtonOption? ButtonReply { get; set; }
         public ListRow? ListReply { get; set; }
+        public ReplyTo? ReplyTo { get; set; }
+    }
+
+    private sealed class ReactionBody
+    {
+        public string? From { get; set; }
+        public string? Type { get; set; }
+        public ReactionContent? Reaction { get; set; }
+    }
+
+    private sealed class ReactionContent
+    {
+        public string? MessageId { get; set; }
+        public string? Emoji { get; set; }
+        public string? Action { get; set; }
+    }
+
+    private sealed class EditBody
+    {
+        public string? From { get; set; }
+        public string? Type { get; set; }
+        public EditContent? Edit { get; set; }
+    }
+
+    private sealed class EditContent
+    {
+        public string? MessageId { get; set; }
+        public string? Text { get; set; }
     }
 }
 

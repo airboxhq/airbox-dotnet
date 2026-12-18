@@ -437,6 +437,38 @@ public sealed class InboundParams
 
     /// <summary>A choice in the last list the test key sent the number, with <c>Type</c> <c>list_reply</c>.</summary>
     public ListRow? ListReply { get; set; }
+
+    /// <summary>Makes a text an answer to an Instagram story.</summary>
+    public ReplyTo? ReplyTo { get; set; }
+}
+
+/// <summary>A made-up customer's reaction to a message, for a test key.</summary>
+public sealed class ReactionParams
+{
+    /// <summary>The made-up customer's phone, or a WhatsApp <c>user_id</c> for a customer with no number.</summary>
+    public string? From { get; set; }
+
+    /// <summary>The id of the message reacted to, one the customer wrote or one you sent.</summary>
+    public string? MessageId { get; set; }
+
+    /// <summary>The emoji, up to 32 characters. Leave it out when the reaction is taken back.</summary>
+    public string? Emoji { get; set; }
+
+    /// <summary><c>added</c>, or <c>removed</c> to take the reaction back. <c>added</c> when left out.</summary>
+    public string? Action { get; set; }
+}
+
+/// <summary>A made-up customer's edit of a text they wrote, for a test key.</summary>
+public sealed class EditParams
+{
+    /// <summary>The made-up customer's phone, or a WhatsApp <c>user_id</c> for a customer with no number.</summary>
+    public string? From { get; set; }
+
+    /// <summary>The id of the text message to edit.</summary>
+    public string? MessageId { get; set; }
+
+    /// <summary>The new text.</summary>
+    public string? Text { get; set; }
 }
 
 /// <summary>An uploaded file, ready to send by its id.</summary>
@@ -628,6 +660,14 @@ public sealed class ConversationMessage
     [JsonPropertyName("free_text_until")]
     public string? FreeTextUntil { get; set; }
 
+    /// <summary>Inbound: the Instagram story the message answers. Null when it answers none.</summary>
+    [JsonPropertyName("reply_to")]
+    public ReplyTo? ReplyTo { get; set; }
+
+    /// <summary>Inbound: when the customer last edited the message. Null when they never did.</summary>
+    [JsonPropertyName("edited_at")]
+    public string? EditedAt { get; set; }
+
     /// <summary>Outbound: the customer's address.</summary>
     [JsonPropertyName("to")]
     public string? To { get; set; }
@@ -739,6 +779,110 @@ public sealed class InboundMessage
     /// <summary>Until when you may answer with free text.</summary>
     [JsonPropertyName("free_text_until")]
     public string? FreeTextUntil { get; set; }
+
+    /// <summary>The Instagram story the message answers. Null when it answers none.</summary>
+    [JsonPropertyName("reply_to")]
+    public ReplyTo? ReplyTo { get; set; }
+
+    /// <summary>When the customer last edited the message. Null when they never did, and <c>Text</c> then holds the new text.</summary>
+    [JsonPropertyName("edited_at")]
+    public string? EditedAt { get; set; }
+}
+
+/// <summary>What a message answers that is not a message of yours: an Instagram story, with <c>Type</c> <c>story</c>. Meta lets the link expire, so save what you need from the story when the message arrives.</summary>
+public sealed class ReplyTo
+{
+    /// <summary>What the message answers: <c>story</c>.</summary>
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    /// <summary>The story's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The story's link, which expires. Null when Meta sent none.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+}
+
+/// <summary>A customer's reaction to a message, from a <c>message.reaction</c> event or a test call.</summary>
+public sealed class Reaction
+{
+    /// <summary>The id of the message reacted to. Null when it is not a message Airbox has.</summary>
+    [JsonPropertyName("message_id")]
+    public string? MessageId { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The customer's address on the channel. Null for a WhatsApp customer who shared no number, see <c>UserId</c>.</summary>
+    [JsonPropertyName("from")]
+    public string? From { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
+
+    /// <summary>The channel: <c>whatsapp</c>, <c>instagram</c> or <c>simulator</c>.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The emoji. Empty when the reaction was taken back.</summary>
+    [JsonPropertyName("emoji")]
+    public string? Emoji { get; set; }
+
+    /// <summary><c>added</c> or <c>removed</c>.</summary>
+    [JsonPropertyName("action")]
+    public string? Action { get; set; }
+
+    /// <summary>When the customer reacted.</summary>
+    [JsonPropertyName("reacted_at")]
+    public string? ReactedAt { get; set; }
+}
+
+/// <summary>A customer's edit of a message, from a <c>message.edited</c> event or a test call.</summary>
+public sealed class Edit
+{
+    /// <summary>The id of the message that was edited.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The contact's id.</summary>
+    [JsonPropertyName("contact_id")]
+    public string? ContactId { get; set; }
+
+    /// <summary>The customer's address on the channel. Null for a WhatsApp customer who shared no number, see <c>UserId</c>.</summary>
+    [JsonPropertyName("from")]
+    public string? From { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
+
+    /// <summary>The channel: <c>instagram</c> or <c>simulator</c>.</summary>
+    [JsonPropertyName("channel")]
+    public string? Channel { get; set; }
+
+    /// <summary>The new text.</summary>
+    [JsonPropertyName("text")]
+    public string? Text { get; set; }
+
+    /// <summary>How many times the customer has edited the message, this edit included.</summary>
+    [JsonPropertyName("edit_count")]
+    public int EditCount { get; set; }
+
+    /// <summary>When the customer edited it.</summary>
+    [JsonPropertyName("edited_at")]
+    public string? EditedAt { get; set; }
 }
 
 /// <summary>A file a customer sent. Download it with <c>Media.DownloadAsync</c> and <c>MediaId</c> before <c>ExpiresAt</c>.</summary>

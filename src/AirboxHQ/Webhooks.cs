@@ -71,6 +71,20 @@ public sealed record MessageReceivedEvent : WebhookEvent
     public InboundMessage Data { get; init; } = new();
 }
 
+/// <summary><c>message.reaction</c>: a customer reacted to a message, or took the reaction back.</summary>
+public sealed record MessageReactionEvent : WebhookEvent
+{
+    /// <summary>The reaction.</summary>
+    public Reaction Data { get; init; } = new();
+}
+
+/// <summary><c>message.edited</c>: a customer edited a message.</summary>
+public sealed record MessageEditedEvent : WebhookEvent
+{
+    /// <summary>The edit, with the new text.</summary>
+    public Edit Data { get; init; } = new();
+}
+
 /// <summary><c>message.status</c>: a message you sent moved on, for example to <c>delivered</c>.</summary>
 public sealed record MessageStatusEvent : WebhookEvent
 {
@@ -246,6 +260,8 @@ public static class Webhooks
             return type switch
             {
                 "message.received" => new MessageReceivedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<InboundMessage>() },
+                "message.reaction" => new MessageReactionEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Reaction>() },
+                "message.edited" => new MessageEditedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Edit>() },
                 "message.status" => new MessageStatusEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
                 "message.refused" => new MessageRefusedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Message>() },
                 "channel.updated" => new ChannelUpdatedEvent { Type = type, Mode = mode, Timestamp = timestamp, Workspace = workspace, Data = Read<Channel>() },
