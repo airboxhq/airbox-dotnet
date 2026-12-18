@@ -175,6 +175,14 @@ To try a receiver on your computer, the [Airbox CLI](https://github.com/airboxhq
 npx -y @airboxhq/cli webhooks listen --forward-to http://localhost:5000/airbox
 ```
 
+A WhatsApp customer who shared no phone number arrives with `From` set to `null` and a `UserId`, such as `KZ.13491208655302741918`, and maybe a `Username`. Answer them with the `UserId` in `To`:
+
+```csharp
+await client.Messages.SendTextAsync(new SendTextParams { To = message.Data.From ?? message.Data.UserId, Body = "Thanks, we got it" });
+```
+
+Messages, contacts and conversation messages carry `UserId` and `Username` the same way, and a contact's `Phone` can be `null`.
+
 ## Errors
 
 A refused request throws `Airbox.AirboxException` with the API's own `Code`, the HTTP `Status` and the `RequestId` to quote to support.
@@ -189,6 +197,8 @@ catch (AirboxException error)
     Console.WriteLine($"{error.Code} {error.Status} {error.RequestId}");
 }
 ```
+
+A message that can only go to a phone number, such as an authentication template for a customer with none, gets `phone_required`, and a `user_id` the workspace has never seen gets `recipient_unknown`.
 
 ## License
 

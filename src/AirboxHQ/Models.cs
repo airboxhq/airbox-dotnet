@@ -6,7 +6,7 @@ namespace Airbox;
 /// <summary>The body of <c>POST /v1/messages</c>: who, on which channel, and one kind of content.</summary>
 public sealed class SendMessageRequest
 {
-    /// <summary>The customer: a phone in E.164 for WhatsApp, the id from their message for Instagram.</summary>
+    /// <summary>The customer: a phone in E.164 or a WhatsApp <c>user_id</c> for WhatsApp, the id from their message for Instagram.</summary>
     public string? To { get; set; }
 
     /// <summary><c>whatsapp</c>, <c>instagram</c> or <c>auto</c>.</summary>
@@ -414,7 +414,7 @@ public sealed class SendLocationParams
 /// <summary>A made-up customer message for a test key.</summary>
 public sealed class InboundParams
 {
-    /// <summary>The made-up customer's phone.</summary>
+    /// <summary>The made-up customer's phone, or a WhatsApp <c>user_id</c> for a customer with no number.</summary>
     public string? From { get; set; }
 
     /// <summary>The message text.</summary>
@@ -533,9 +533,17 @@ public sealed class Contact
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
-    /// <summary>The phone, in E.164. Null for a customer known only on Instagram.</summary>
+    /// <summary>The phone, in E.164. Null for a customer known only on Instagram or by a WhatsApp <c>user_id</c>.</summary>
     [JsonPropertyName("phone")]
     public string? Phone { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta, such as <c>KZ.13491208655302741918</c>. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
 
     /// <summary>The id they wrote from on Instagram, the <c>to</c> of an answer there.</summary>
     [JsonPropertyName("instagram_id")]
@@ -596,9 +604,17 @@ public sealed class ConversationMessage
     [JsonPropertyName("text")]
     public Text? Text { get; set; }
 
-    /// <summary>Inbound: the customer's address.</summary>
+    /// <summary>Inbound: the customer's address. Null for a WhatsApp customer who shared no number, see <c>UserId</c>.</summary>
     [JsonPropertyName("from")]
     public string? From { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta, such as <c>KZ.13491208655302741918</c>. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
 
     /// <summary>Inbound: the customer's name.</summary>
     [JsonPropertyName("name")]
@@ -656,9 +672,17 @@ public sealed class InboundMessage
     [JsonPropertyName("contact_id")]
     public string? ContactId { get; set; }
 
-    /// <summary>The customer's phone.</summary>
+    /// <summary>The customer's phone. Null for a WhatsApp customer who shared no number, see <c>UserId</c>.</summary>
     [JsonPropertyName("from")]
     public string? From { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta, such as <c>KZ.13491208655302741918</c>. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
 
     /// <summary>The customer's name.</summary>
     [JsonPropertyName("name")]
@@ -812,9 +836,17 @@ public sealed class Message
     [JsonPropertyName("id")]
     public string? Id { get; set; }
 
-    /// <summary>The customer's address on the channel.</summary>
+    /// <summary>The customer's address on the channel: their phone, or the <c>user_id</c> of a WhatsApp customer with no number.</summary>
     [JsonPropertyName("to")]
     public string? To { get; set; }
+
+    /// <summary>The customer's WhatsApp user ID from Meta, such as <c>KZ.13491208655302741918</c>. Null on other channels and when Meta sent none.</summary>
+    [JsonPropertyName("user_id")]
+    public string? UserId { get; set; }
+
+    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    [JsonPropertyName("username")]
+    public string? Username { get; set; }
 
     /// <summary>The contact's id.</summary>
     [JsonPropertyName("contact_id")]

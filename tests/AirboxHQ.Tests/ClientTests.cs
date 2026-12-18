@@ -83,7 +83,7 @@ public class ClientTests
         Assert.Equal("/v1/messages", last.Path);
         Assert.Equal("Bearer key_test", last.Headers["Authorization"]);
         Assert.Equal("order-1", last.Headers["Idempotency-Key"]);
-        Assert.Equal("airbox-dotnet/0.7.0", last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.8.0", last.Headers["User-Agent"]);
         Assert.StartsWith("application/json", last.ContentType);
         Assert.Equal("{\"to\":\"+77011234567\",\"channel\":\"whatsapp\",\"type\":\"text\",\"text\":{\"body\":\"Hi\"}}", last.Text);
         Assert.Equal("m1", data.GetProperty("id").GetString());
@@ -452,6 +452,36 @@ public class ClientTests
         Assert.Equal("simulator", message.Channel);
         Assert.Equal("Hello", message.Text!.Body);
         Assert.Equal("2026-12-03T10:00:00+00:00", message.FreeTextUntil);
+    }
+
+    [Fact]
+    public async Task ACustomerWithNoNumberIsReadAndAnsweredByUserId()
+    {
+        var (client, handler) = Make(new FakeHandler("{\"id\":\"i3\",\"contact_id\":\"c2\",\"from\":null,\"user_id\":\"KZ.13491208655302741918\",\"username\":\"asel\",\"name\":\"Asel\",\"channel\":\"simulator\",\"type\":\"text\",\"text\":{\"body\":\"Hello\"}}", HttpStatusCode.Accepted));
+        var inbound = await client.Test.InboundAsync(new InboundParams { From = "KZ.13491208655302741918", Text = "Hello" });
+
+        Assert.Equal("{\"from\":\"KZ.13491208655302741918\",\"text\":{\"body\":\"Hello\"}}", handler.Last!.Text);
+        Assert.Null(inbound.From);
+        Assert.Equal("KZ.13491208655302741918", inbound.UserId);
+        Assert.Equal("asel", inbound.Username);
+
+        var (sender, sent) = Make(new FakeHandler("{\"id\":\"m2\",\"to\":\"KZ.13491208655302741918\",\"user_id\":\"KZ.13491208655302741918\",\"username\":null,\"status\":\"queued\"}", HttpStatusCode.Accepted));
+        var message = await sender.Messages.SendTextAsync(new SendTextParams { To = inbound.UserId, Body = "Hi" });
+
+        Assert.Contains("\"to\":\"KZ.13491208655302741918\"", sent.Last!.Text);
+        Assert.Equal("KZ.13491208655302741918", message.GetProperty("user_id").GetString());
+        Assert.Equal(JsonValueKind.Null, message.GetProperty("username").ValueKind);
+    }
+
+    [Fact]
+    public async Task AContactWithNoPhoneHasAUserId()
+    {
+        var (client, _) = Make(new FakeHandler("{\"id\":\"c2\",\"name\":\"Asel\",\"phone\":null,\"user_id\":\"KZ.13491208655302741918\",\"username\":\"asel\",\"instagram_id\":null,\"channel\":\"whatsapp\"}"));
+        var contact = await client.Contacts.GetAsync("c2");
+
+        Assert.Null(contact.Phone);
+        Assert.Equal("KZ.13491208655302741918", contact.UserId);
+        Assert.Equal("asel", contact.Username);
     }
 
     [Fact]
