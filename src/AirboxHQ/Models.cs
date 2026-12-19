@@ -1228,3 +1228,259 @@ public sealed class ChannelWhatsApp
     [JsonPropertyName("shared_with_phone_app")]
     public bool? SharedWithPhoneApp { get; set; }
 }
+
+/// <summary>The business details Meta's signup fills in for the client.</summary>
+public sealed class ConnectLinkBusiness
+{
+    /// <summary>The Meta business portfolio's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The business's name, up to 75 characters.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>The business's e-mail, up to 128 characters.</summary>
+    [JsonPropertyName("email")]
+    public string? Email { get; set; }
+
+    /// <summary>The business's website, up to 256 characters.</summary>
+    [JsonPropertyName("website")]
+    public string? Website { get; set; }
+
+    /// <summary>A country code such as <c>KZ</c>, or <c>auto</c>.</summary>
+    [JsonPropertyName("country")]
+    public string? Country { get; set; }
+
+    /// <summary>The business's phone, up to 32 characters.</summary>
+    [JsonPropertyName("phone")]
+    public string? Phone { get; set; }
+}
+
+/// <summary>The new number's profile. Meta takes <see cref="DisplayName"/>, <see cref="Category"/> and <see cref="Description"/> together, so send all three or none.</summary>
+public sealed class ConnectLinkPhone
+{
+    /// <summary>The number's name in WhatsApp, up to 75 characters.</summary>
+    [JsonPropertyName("display_name")]
+    public string? DisplayName { get; set; }
+
+    /// <summary>One of <c>APPAREL</c>, <c>AUTO</c>, <c>BEAUTY</c>, <c>EDU</c>, <c>ENTERTAIN</c>, <c>EVENT_PLAN</c>, <c>FINANCE</c>, <c>GOVT</c>, <c>GROCERY</c>, <c>HEALTH</c>, <c>HOTEL</c>, <c>NONPROFIT</c>, <c>OTHER</c>, <c>PROF_SERVICES</c>, <c>RESTAURANT</c>, <c>RETAIL</c> or <c>TRAVEL</c>.</summary>
+    [JsonPropertyName("category")]
+    public string? Category { get; set; }
+
+    /// <summary>What the business does, up to 512 characters.</summary>
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+}
+
+/// <summary>The body of <c>POST /v1/connect_link</c>. Everything is optional.</summary>
+public sealed class ConnectLinkParams
+{
+    /// <summary>The page's language, <c>ru</c> or <c>en</c>. The workspace owner's language when left out.</summary>
+    [JsonPropertyName("language")]
+    public string? Language { get; set; }
+
+    /// <summary>The new number's profile.</summary>
+    [JsonPropertyName("phone")]
+    public ConnectLinkPhone? Phone { get; set; }
+
+    /// <summary>The business details.</summary>
+    [JsonPropertyName("business")]
+    public ConnectLinkBusiness? Business { get; set; }
+}
+
+/// <summary>A connect link: the page to send your client to.</summary>
+public sealed class ConnectLink
+{
+    /// <summary>The link to open.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+
+    /// <summary>When the link stops working.</summary>
+    [JsonPropertyName("expires_at")]
+    public string? ExpiresAt { get; set; }
+
+    /// <summary>The channels the client has connected through it so far: <c>whatsapp</c> and <c>instagram</c>.</summary>
+    [JsonPropertyName("connected_channels")]
+    public List<string> ConnectedChannels { get; set; } = new();
+
+    /// <summary>When the link was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+}
+
+/// <summary>One step to go live.</summary>
+public sealed class GoLiveStep
+{
+    /// <summary>One of <c>claim</c>, <c>webhook</c>, <c>live_key</c>, <c>channel</c>, <c>first_message</c> or <c>payment</c>.</summary>
+    [JsonPropertyName("step")]
+    public string? Step { get; set; }
+
+    /// <summary>Who does it: <c>agent</c> or <c>person</c>.</summary>
+    [JsonPropertyName("by")]
+    public string? By { get; set; }
+
+    /// <summary>True when it is done.</summary>
+    [JsonPropertyName("done")]
+    public bool Done { get; set; }
+
+    /// <summary>The step's title.</summary>
+    [JsonPropertyName("title")]
+    public string? Title { get; set; }
+
+    /// <summary>What to do.</summary>
+    [JsonPropertyName("description")]
+    public string? Description { get; set; }
+
+    /// <summary>The page of the docs about it.</summary>
+    [JsonPropertyName("page")]
+    public string? Page { get; set; }
+
+    /// <summary>Where a person does it. Null when there is no such page.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+
+    /// <summary>The API call that does it. Null when there is none.</summary>
+    [JsonPropertyName("endpoint")]
+    public string? Endpoint { get; set; }
+}
+
+/// <summary>A workspace's id and name.</summary>
+public sealed class WorkspaceRef
+{
+    /// <summary>The id, which never changes.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The current name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+}
+
+/// <summary>The workspace of the key, from <c>GET /v1/workspace</c>.</summary>
+public sealed class CurrentWorkspace
+{
+    /// <summary>The workspace.</summary>
+    [JsonPropertyName("workspace")]
+    public WorkspaceRef? Workspace { get; set; }
+
+    /// <summary>Who claims the workspace. Null when nobody has to.</summary>
+    [JsonPropertyName("claim_by")]
+    public string? ClaimBy { get; set; }
+
+    /// <summary>True when the workspace is live.</summary>
+    [JsonPropertyName("live")]
+    public bool Live { get; set; }
+
+    /// <summary>The steps to go live, done or not.</summary>
+    [JsonPropertyName("to_go_live")]
+    public List<GoLiveStep> ToGoLive { get; set; } = new();
+}
+
+/// <summary>The account behind an account key.</summary>
+public sealed class Account
+{
+    /// <summary>The account's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The account's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>When the account was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+
+    /// <summary>How many workspaces it has.</summary>
+    [JsonPropertyName("workspaces")]
+    public int Workspaces { get; set; }
+
+    /// <summary>The account's webhook.</summary>
+    [JsonPropertyName("webhook")]
+    public AccountWebhook? Webhook { get; set; }
+}
+
+/// <summary>The account's webhook.</summary>
+public sealed class AccountWebhook
+{
+    /// <summary>Where events go. Null when none is set.</summary>
+    [JsonPropertyName("url")]
+    public string? Url { get; set; }
+
+    /// <summary>The events it hears.</summary>
+    [JsonPropertyName("events")]
+    public List<string> Events { get; set; } = new();
+}
+
+/// <summary>A workspace of the account, with its go-live steps.</summary>
+public class WorkspaceState
+{
+    /// <summary>The workspace's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The workspace's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary>True when the workspace is live.</summary>
+    [JsonPropertyName("live")]
+    public bool Live { get; set; }
+
+    /// <summary>The steps to go live, done or not.</summary>
+    [JsonPropertyName("to_go_live")]
+    public List<GoLiveStep> ToGoLive { get; set; } = new();
+}
+
+/// <summary>A workspace of the account with its channels.</summary>
+public sealed class WorkspaceDetail : WorkspaceState
+{
+    /// <summary>The workspace's channels.</summary>
+    [JsonPropertyName("channels")]
+    public List<Channel> Channels { get; set; } = new();
+}
+
+/// <summary>A key made with a workspace. The secret is in <see cref="Key"/>, shown once.</summary>
+public sealed class NewWorkspaceKey
+{
+    /// <summary>The key's id.</summary>
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+
+    /// <summary>The key's name.</summary>
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
+    /// <summary><c>live</c> or <c>test</c>.</summary>
+    [JsonPropertyName("mode")]
+    public string? Mode { get; set; }
+
+    /// <summary>The secret, <c>abx_live_</c> or <c>abx_test_</c>. Save it, the API shows it once.</summary>
+    [JsonPropertyName("key")]
+    public string? Key { get; set; }
+
+    /// <summary>When the key was made.</summary>
+    [JsonPropertyName("created_at")]
+    public string? CreatedAt { get; set; }
+}
+
+/// <summary>The two keys of a new workspace.</summary>
+public sealed class NewWorkspaceKeys
+{
+    /// <summary>The live key.</summary>
+    [JsonPropertyName("live")]
+    public NewWorkspaceKey? Live { get; set; }
+
+    /// <summary>The test key.</summary>
+    [JsonPropertyName("test")]
+    public NewWorkspaceKey? Test { get; set; }
+}
+
+/// <summary>A workspace just made. <see cref="Keys"/> is set once, in the first answer, and is null in an idempotent replay.</summary>
+public sealed class CreatedWorkspace : WorkspaceState
+{
+    /// <summary>The workspace's live and test keys, shown once. Null in an idempotent replay of the call, so save them from the first answer.</summary>
+    [JsonPropertyName("keys")]
+    public NewWorkspaceKeys? Keys { get; set; }
+}

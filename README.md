@@ -109,6 +109,74 @@ foreach (var channel in await client.Channels.ListAsync())
 }
 ```
 
+## Workspace
+
+```csharp
+var workspace = await client.Workspace.GetAsync();
+Console.WriteLine($"{workspace.Workspace!.Name} live: {workspace.Live}");
+
+foreach (var step in workspace.ToGoLive)
+{
+    Console.WriteLine($"{step.Step} by {step.By}: {(step.Done ? "done" : "open")}");
+}
+```
+
+`GetAsync` answers `Workspace` (`Id` and `Name`), `ClaimBy`, `Live` and `ToGoLive`, the steps left to go live.
+
+## Connect link
+
+One page where your client connects its WhatsApp number and Instagram account, and signs in at Meta, never at Airbox.
+
+```csharp
+var link = await client.ConnectLink.CreateAsync(
+    new ConnectLinkParams
+    {
+        Language = "en",
+        Phone = new ConnectLinkPhone { DisplayName = "Takhet", Category = "RETAIL", Description = "Home goods" },
+    },
+    new RequestOptions { IdempotencyKey = "client-1042" });
+
+Console.WriteLine($"{link.Url} until {link.ExpiresAt}");
+
+link = await client.ConnectLink.GetAsync();
+Console.WriteLine(string.Join(", ", link.ConnectedChannels));
+
+await client.ConnectLink.RevokeAsync();
+```
+
+`CreateAsync` takes the body of `POST /v1/connect_link` and replaces the open link. It needs a live key, a test key gets the `live_key_required` error. The link works for 7 days, once for each channel, and `channel.updated` tells you when a channel connects. `Phone` takes `DisplayName`, `Category` and `Description` together. The same `IdempotencyKey` with the same body within 24 hours returns the first link. `RevokeAsync` answers with nothing.
+
+## Account key
+
+An account key (`abx_acct_`) works on the account's workspaces instead of on one workspace. Use `AirboxAccountClient` for it. `AirboxClient` refuses an account key, and `AirboxAccountClient` refuses a workspace key.
+
+```csharp
+var account = new AirboxAccountClient(Environment.GetEnvironmentVariable("AIRBOX_ACCOUNT_KEY"));
+
+var info = await account.GetAsync();
+Console.WriteLine($"{info.Name}: {info.Workspaces} workspaces");
+
+var workspace = await account.Workspaces.CreateAsync("Takhet", new RequestOptions { IdempotencyKey = "client-1042" });
+var liveKey = workspace.Keys?.Live?.Key;
+var testKey = workspace.Keys?.Test?.Key;
+
+foreach (var item in await account.Workspaces.ListAsync())
+{
+    Console.WriteLine($"{item.Id} {item.Name}");
+}
+
+var detail = await account.Workspaces.GetAsync(workspace.Id!);
+Console.WriteLine(string.Join(", ", detail.Channels.Select(channel => channel.Status)));
+
+var link = await account.ConnectLink.CreateAsync(workspace.Id!, new ConnectLinkParams { Language = "en" });
+await account.ConnectLink.GetAsync(workspace.Id!);
+await account.ConnectLink.RevokeAsync(workspace.Id!);
+```
+
+`Workspaces.CreateAsync` answers with `Keys`, a `Live` and a `Test` key, and only once. `Keys` is `null` in an idempotent replay of the same call, so save the keys from the first answer. `ListAsync` returns the workspaces, each with `Id`, `Name`, `Live` and `ToGoLive`, and `GetAsync` adds its `Channels`. The connect link calls take the workspace id first and are otherwise the ones above. Pass `baseUrl` or your own `HttpClient` the same way as for `AirboxClient`.
+
+A call made with the wrong kind of key gets a 403 with the code `account_key_required` or `workspace_key_required`, readable as `error.Code`.
+
 ## Test
 
 A test key can write to your workspace as a made-up customer. A live key gets `test_key_required`.

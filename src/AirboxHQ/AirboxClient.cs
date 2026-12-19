@@ -14,7 +14,7 @@ public sealed class AirboxClient : IDisposable
     public const string DefaultBaseUrl = "https://api.airboxhq.dev/v1";
 
     /// <summary>The SDK's version, sent in the user agent.</summary>
-    public const string Version = "0.9.0";
+    public const string Version = "0.10.0";
 
     internal static readonly JsonSerializerOptions Json = new()
     {
@@ -46,6 +46,12 @@ public sealed class AirboxClient : IDisposable
     /// <summary>Test: write to your workspace as a made-up customer. A test key only.</summary>
     public TestResource Test { get; }
 
+    /// <summary>Connect link: the page where a client connects its WhatsApp number and Instagram account. A live key only.</summary>
+    public ConnectLinkResource ConnectLink { get; }
+
+    /// <summary>Workspace: the workspace this key belongs to, and what is left to go live.</summary>
+    public WorkspaceResource Workspace { get; }
+
     /// <summary>Webhooks: verify the events Airbox sends to your webhook address. It needs no API key, see <see cref="Airbox.Webhooks"/>.</summary>
     public WebhooksResource Webhooks { get; }
 
@@ -53,10 +59,20 @@ public sealed class AirboxClient : IDisposable
     /// <param name="baseUrl">Another API address, such as a staging one.</param>
     /// <param name="httpClient">Your own <see cref="HttpClient"/>, for example from <c>IHttpClientFactory</c>.</param>
     public AirboxClient(string? apiKey, string? baseUrl = null, HttpClient? httpClient = null)
+        : this(apiKey, baseUrl, httpClient, false)
+    {
+    }
+
+    internal AirboxClient(string? apiKey, string? baseUrl, HttpClient? httpClient, bool accountKey)
     {
         if (string.IsNullOrEmpty(apiKey))
         {
             throw new ArgumentException("An API key is required.", nameof(apiKey));
+        }
+
+        if (!accountKey && apiKey.StartsWith("abx_acct_", StringComparison.Ordinal))
+        {
+            throw new ArgumentException("This is an account key (abx_acct_). Use AirboxAccountClient for an account key, and AirboxClient for a workspace key.", nameof(apiKey));
         }
 
         _apiKey = apiKey;
@@ -69,6 +85,8 @@ public sealed class AirboxClient : IDisposable
         Contacts = new Contacts(this);
         Channels = new Channels(this);
         Test = new TestResource(this);
+        ConnectLink = new ConnectLinkResource(this);
+        Workspace = new WorkspaceResource(this);
         Webhooks = new WebhooksResource();
     }
 
@@ -431,6 +449,38 @@ public sealed class Channels
     /// <summary>Your channels.</summary>
     public Task<IReadOnlyList<Channel>> ListAsync(CancellationToken cancellationToken = default) =>
         _client.ListAsync<Channel>("/channels", cancellationToken);
+}
+
+/// <summary>Connect link: one page where your client connects its WhatsApp number and Instagram account, and signs in at Meta, never at Airbox. A live key only.</summary>
+public sealed class ConnectLinkResource
+{
+    private readonly AirboxClient _client;
+
+    internal ConnectLinkResource(AirboxClient client) => _client = client;
+
+    /// <summary>Makes the link and replaces the open one. It works for 7 days, once for each channel. A test key gets the <c>live_key_required</c> error. The same idempotency key with the same body within 24 hours returns the first link.</summary>
+    public Task<ConnectLink> CreateAsync(ConnectLinkParams? link = null, RequestOptions? options = null, CancellationToken cancellationToken = default) =>
+        _client.SendAsync<ConnectLink>(HttpMethod.Post, "/connect_link", link ?? new ConnectLinkParams(), options?.IdempotencyKey, cancellationToken);
+
+    /// <summary>The open link.</summary>
+    public Task<ConnectLink> GetAsync(CancellationToken cancellationToken = default) =>
+        _client.SendAsync<ConnectLink>(HttpMethod.Get, "/connect_link", null, null, cancellationToken);
+
+    /// <summary>Closes the open link. The API answers with nothing.</summary>
+    public Task RevokeAsync(CancellationToken cancellationToken = default) =>
+        _client.SendAsync(HttpMethod.Delete, "/connect_link", null, null, cancellationToken);
+}
+
+/// <summary>Workspace: the workspace this key belongs to.</summary>
+public sealed class WorkspaceResource
+{
+    private readonly AirboxClient _client;
+
+    internal WorkspaceResource(AirboxClient client) => _client = client;
+
+    /// <summary>The workspace's id and name, who claims it, whether it is live, and the steps left to go live.</summary>
+    public Task<CurrentWorkspace> GetAsync(CancellationToken cancellationToken = default) =>
+        _client.SendAsync<CurrentWorkspace>(HttpMethod.Get, "/workspace", null, null, cancellationToken);
 }
 
 /// <summary>Test: write to your workspace as a made-up customer.</summary>
