@@ -155,6 +155,7 @@ var account = new AirboxAccountClient(Environment.GetEnvironmentVariable("AIRBOX
 
 var info = await account.GetAsync();
 Console.WriteLine($"{info.Name}: {info.Workspaces} workspaces");
+Console.WriteLine(info.Balance is null ? "wallet off" : $"{info.Balance.Amount} {info.Balance.Currency}");
 
 var workspace = await account.Workspaces.CreateAsync("Takhet", new RequestOptions { IdempotencyKey = "client-1042" });
 var liveKey = workspace.Keys?.Live?.Key;

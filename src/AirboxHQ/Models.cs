@@ -1399,6 +1399,22 @@ public sealed class Account
     /// <summary>The account's webhook.</summary>
     [JsonPropertyName("webhook")]
     public AccountWebhook? Webhook { get; set; }
+
+    /// <summary>The wallet balance. Null while the wallet is off.</summary>
+    [JsonPropertyName("balance")]
+    public AccountBalance? Balance { get; set; }
+}
+
+/// <summary>The wallet balance of an account.</summary>
+public sealed class AccountBalance
+{
+    /// <summary>The amount in the currency's minor units.</summary>
+    [JsonPropertyName("amount")]
+    public long Amount { get; set; }
+
+    /// <summary>The ISO currency code, such as KZT.</summary>
+    [JsonPropertyName("currency")]
+    public string? Currency { get; set; }
 }
 
 /// <summary>The account's webhook.</summary>

@@ -113,11 +113,22 @@ public class AccountTests
         Assert.Equal(HttpMethod.Get, handler.Last!.Method);
         Assert.Equal("/v1/account", handler.Last.Path);
         Assert.Equal("Bearer abx_acct_secret", handler.Last.Headers["Authorization"]);
-        Assert.Equal("airbox-dotnet/0.10.0", handler.Last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.11.0", handler.Last.Headers["User-Agent"]);
         Assert.Equal("Agency", account.Name);
         Assert.Equal(2, account.Workspaces);
         Assert.Null(account.Webhook!.Url);
         Assert.Equal(new[] { "message.received" }, account.Webhook.Events);
+        Assert.Null(account.Balance);
+    }
+
+    [Fact]
+    public async Task AccountGetReadsTheBalanceWhenThereIsOne()
+    {
+        var (client, _) = MakeAccount(new FakeHandler("{\"id\":\"acc_1\",\"name\":\"Agency\",\"created_at\":\"2026-12-01T10:00:00Z\",\"workspaces\":2,\"webhook\":{\"url\":null,\"events\":[]},\"balance\":{\"amount\":1250000,\"currency\":\"KZT\"}}"));
+        var account = await client.GetAsync();
+
+        Assert.Equal(1250000L, account.Balance!.Amount);
+        Assert.Equal("KZT", account.Balance.Currency);
     }
 
     [Fact]
