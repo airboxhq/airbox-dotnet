@@ -573,7 +573,7 @@ public sealed class Contact
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
@@ -644,7 +644,7 @@ public sealed class ConversationMessage
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
@@ -720,7 +720,7 @@ public sealed class InboundMessage
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
@@ -824,7 +824,7 @@ public sealed class Reaction
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
@@ -864,7 +864,7 @@ public sealed class Edit
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
@@ -988,7 +988,7 @@ public sealed class Message
     [JsonPropertyName("user_id")]
     public string? UserId { get; set; }
 
-    /// <summary>The customer's WhatsApp username. Null when they have none.</summary>
+    /// <summary>The customer's username without the @. Null when they have none.</summary>
     [JsonPropertyName("username")]
     public string? Username { get; set; }
 
