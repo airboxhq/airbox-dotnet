@@ -113,7 +113,7 @@ public class AccountTests
         Assert.Equal(HttpMethod.Get, handler.Last!.Method);
         Assert.Equal("/v1/account", handler.Last.Path);
         Assert.Equal("Bearer abx_acct_secret", handler.Last.Headers["Authorization"]);
-        Assert.Equal("airbox-dotnet/0.11.0", handler.Last.Headers["User-Agent"]);
+        Assert.Equal("airbox-dotnet/0.12.0", handler.Last.Headers["User-Agent"]);
         Assert.Equal("Agency", account.Name);
         Assert.Equal(2, account.Workspaces);
         Assert.Null(account.Webhook!.Url);

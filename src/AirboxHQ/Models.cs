@@ -1183,6 +1183,34 @@ public sealed class ChannelHealth
     /// <summary>When Meta was last asked.</summary>
     [JsonPropertyName("checked_at")]
     public string? CheckedAt { get; set; }
+
+    /// <summary>The month's free replies, null until Meta has sent the month's figures.</summary>
+    [JsonPropertyName("free_replies")]
+    public ChannelFreeReplies? FreeReplies { get; set; }
+}
+
+/// <summary>A WhatsApp number's free replies for the month, as Meta counted them.</summary>
+public sealed class ChannelFreeReplies
+{
+    /// <summary>The replies the number has sent this month, as Meta counted them at <c>AsOf</c>.</summary>
+    [JsonPropertyName("used")]
+    public int? Used { get; set; }
+
+    /// <summary>The replies a month Meta lets through free for each number.</summary>
+    [JsonPropertyName("limit")]
+    public int? Limit { get; set; }
+
+    /// <summary>The month counted, <c>YYYY-MM</c>.</summary>
+    [JsonPropertyName("month")]
+    public string? Month { get; set; }
+
+    /// <summary>The day (<c>YYYY-MM-DD</c>) the free replies run out at the pace of the last 7 full days. Null when they last the month, are gone already or there is no pace to go by.</summary>
+    [JsonPropertyName("runs_out_on")]
+    public string? RunsOutOn { get; set; }
+
+    /// <summary>When Meta's figures were last fetched. Replies since then are not counted.</summary>
+    [JsonPropertyName("as_of")]
+    public string? AsOf { get; set; }
 }
 
 /// <summary>One reason a number sends with limits or not at all.</summary>
@@ -1196,7 +1224,7 @@ public sealed class ChannelHealthReason
     [JsonPropertyName("status")]
     public string? Status { get; set; }
 
-    /// <summary><c>payment_failed</c> or <c>display_name_not_approved</c> when Airbox knows it. More may come.</summary>
+    /// <summary><c>payment_failed</c>, <c>display_name_not_approved</c> or <c>business_not_verified</c> when Airbox knows it. More may come.</summary>
     [JsonPropertyName("cause")]
     public string? Cause { get; set; }
 }

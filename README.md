@@ -102,6 +102,8 @@ await client.Contacts.WithdrawConsentAsync("+77011234567");
 
 ## Channels
 
+On a WhatsApp number, `Health.FreeReplies` holds the month's free replies: `Used`, `Limit`, `Month`, `RunsOutOn` and `AsOf`. It is null until Meta has sent the month's figures.
+
 ```csharp
 foreach (var channel in await client.Channels.ListAsync())
 {
